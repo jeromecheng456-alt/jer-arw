@@ -11,9 +11,12 @@ npm run build    # → dist/
 ## Pages
 
 - **Loader**: wordmark + counter, then "Enter with sound / Enter in silence" (the click unlocks audio).
-- **Home**: Three.js ring of event covers. Scroll down / drag left / → = next event (the card on the right). Click the front card to enter.
+- **Home**: Three.js vertical wheel of event covers (after eugenetkv.com). Scroll down / drag up / ↓ = next event (the card below rises to the front). Corner brackets frame the front card. Click it to enter.
 - **Event** (`#/japan`): endless wall of equal portrait tiles with thin borders (after Cristina Gottardi's *Paparazza*).
-  Drag, scroll or use the arrow keys to move; it wraps forever. The 3×3 hole in the middle cycles through the event's best shots.
+  Drag, scroll or use the arrow keys to move; it wraps forever. Hovering a photo grows a frame round it that covers its
+  8 neighbours, with a caption underneath. The page opens with one photo flicking through the best shots.
+  Per event, `wall: 'centre'` in `src/data.ts` brings back the older fixed 3×3 frame in the middle that cycles the best shots.
+  The whole previous version (horizontal home ring + centre frame) is tagged `v1-centre-frame`.
   Bottom bar: photo count, the event's local time, link to the next event.
 - **Lightbox** on any photo: arrows, swipe, Esc.
 
@@ -23,7 +26,7 @@ Originals go in `photos/` (git-ignored):
 
 ```
 photos/japan/cover.jpg              # home ring cover
-photos/japan/best/01.jpg … 10.jpg   # the highlights cycling in the middle of the wall
+photos/japan/best/01.jpg … 10.jpg   # highlights: the opening flick (and the centre frame if wall: 'centre')
 photos/japan/all/*.jpg              # the rest of the wall
 photos/japan/alt.json               # optional: {"01.jpg": "Fushimi Inari gates at dawn"}
 ```
@@ -45,7 +48,7 @@ Events without photos keep their generated placeholders. New event: add a row in
 
 - Border thickness between photos: `--frame` in `src/style.css` (default 3px).
 - Colours: `--bg`, `--ink`, `--accent` in `src/style.css` (light + dark blocks).
-- Wall tile size: `cw` in `src/event.ts`. Home ring card size: `H` / `VIEW` in `src/ring.ts`.
+- Wall tile size: `cw` in `src/event.ts`. Home wheel card size / spacing: `H`, `GAP`, `VIEW` in `src/ring.ts`.
 
 ## Deploy (free)
 

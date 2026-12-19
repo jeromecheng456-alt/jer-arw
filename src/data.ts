@@ -10,9 +10,17 @@ export interface EventData {
   hue: number
   /** width / height of the placeholder cover (real covers use their own size) */
   aspect: number
+  /**
+   * Photo wall style.
+   * 'hover' (default): full wall; hovering a photo grows a frame round it that covers its 8 neighbours
+   *   (Cristina Gottardi's Paparazza).
+   * 'centre': the older version, a fixed frame in the middle of the wall cycling through the best shots.
+   */
+  wall?: 'hover' | 'centre'
 }
 
 // Each event also gets its own generated jazz tune: see STYLES in audio.ts (keyed by slug).
+// To give an event the older fixed centre frame, add  wall: 'centre'  to its line below.
 export const events: EventData[] = [
   { slug: 'japan', title: 'Japan', place: 'Tokyo · Kyoto', year: '2026', city: 'Kyoto', tz: 'Asia/Tokyo', hue: 350, aspect: 0.78 },
   { slug: 'korea', title: 'Korea', place: 'Seoul · Busan', year: '2026', city: 'Seoul', tz: 'Asia/Seoul', hue: 215, aspect: 1.42 },

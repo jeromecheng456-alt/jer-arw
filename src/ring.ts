@@ -8,17 +8,20 @@ const vert = /* glsl */ `
 varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 
-// RGB split: grows when the cursor passes over a card or the ring spins, then settles to sharp.
+// RGB split (cursor passes over a card / the wheel spins); cards away from the front turn grey,
+// and the ones round the back fade out so they don't show through as a dark strip.
 const frag = /* glsl */ `
-uniform sampler2D uTex; uniform float uSplit; uniform vec2 uDir; uniform float uDim;
+uniform sampler2D uTex; uniform float uSplit; uniform vec2 uDir; uniform float uDim; uniform float uGrey; uniform float uFade;
 varying vec2 vUv;
 void main(){
   vec2 o = uDir * uSplit;
   float r = texture2D(uTex, vUv + o).r;
   float g = texture2D(uTex, vUv).g;
   float b = texture2D(uTex, vUv - o).b;
-  vec3 col = mix(vec3(r, g, b), vec3(r, g, b) * 0.5, uDim);
-  gl_FragColor = vec4(col, 1.0);
+  vec3 col = vec3(r, g, b);
+  col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrey);
+  col = mix(col, col * 0.5, uDim);
+  gl_FragColor = vec4(col, 1.0 - uFade);
   #include <colorspace_fragment>
 }`
 
@@ -30,43 +33,50 @@ export interface RingItem {
 export interface RingOptions {
   canvas: HTMLCanvasElement
   items: RingItem[]
-  /** free: wheel/drag/keys step between cards (home). scroll: page scroll drives it (event page). */
-  mode: 'free' | 'scroll'
   reduced: boolean
-  onActive?: (i: number) => void
+  /** item index (not slot) of the card now in front; dir 1 = it came up from below */
+  onActive?: (i: number, dir: 1 | -1) => void
   onSelect?: (i: number, front: boolean) => void
-  /** camera distance from the front card (bigger = smaller cards, more ring visible) */
+  /** camera distance from the front card (bigger = smaller cards) */
   view?: number
 }
 
 const TAU = Math.PI * 2
 const wrap = (a: number) => a - TAU * Math.round(a / TAU)
-const H = 2.4
-const VIEW = 7.4
+const H = 2.4 // card height (world units); width follows the photo's aspect
+const GAP = 0.42 // space between stacked cards
+const MIN_SLOTS = 10 // events repeat round the wheel so it always looks full
+const VIEW = 9.5
+const FOV = 32
 
+/**
+ * Home wheel (after eugenetkv.com): event covers stacked on a vertical wheel that turns about the
+ * horizontal axis. Scroll down / drag up / ↓ brings the card below up to the front.
+ */
 export class Ring {
   dist = VIEW
   private view = VIEW
   private o: RingOptions
   private renderer: WebGLRenderer
   private scene = new Scene()
-  private camera = new PerspectiveCamera(32, 1, 0.1, 200)
+  private camera = new PerspectiveCamera(FOV, 1, 0.1, 200)
   private group = new Group()
   private meshes: Mesh[] = []
   private mats: ShaderMaterial[] = []
   private hover: number[] = []
   private pulse: number[] = []
+  /** slot → item index */
+  private slots: number[] = []
   private angles: number[] = []
   private radius: number
   private rot = 0
   private lastRot = 0
   private vel = 0
-  private goal = 0
   private tween: gsap.core.Tween | null = null
   private active = -1
   private hovered = -1
   private running = false
-  private drag = { on: false, x: 0, y: 0, moved: 0, touch: false, from: 0 }
+  private drag = { on: false, x: 0, y: 0, moved: 0, from: 0 }
   private wheelAcc = 0
   private wheelLock = 0
   private wheelTimer = 0
@@ -75,53 +85,49 @@ export class Ring {
   private tilt = new Vector2()
   private ray = new Raycaster()
   private mul = 1
+  private ppu = 100 // CSS px per world unit at the front card
 
   constructor(o: RingOptions) {
     this.o = o
     this.view = this.dist = o.view ?? VIEW
-    // space cards by their real widths so mixed portrait/landscape sit evenly on the ring
-    const widths = o.items.map((it) => H * it.aspect)
-    const sum = widths.reduce((a, b) => a + b, 0)
-    this.radius = Math.max(2.8, (sum + 0.55 * widths.length) / TAU)
-    const gap = (TAU * this.radius - sum) / widths.length
-    let arc = 0
-    widths.forEach((w, i) => {
-      if (i > 0) arc += widths[i - 1] / 2 + gap + w / 2
-      this.angles.push(arc / this.radius)
-    })
+    const n = o.items.length
+    const reps = Math.max(1, Math.ceil(MIN_SLOTS / n))
+    for (let r = 0; r < reps; r++) for (let i = 0; i < n; i++) this.slots.push(i)
+    const S = this.slots.length
+    this.radius = Math.max(2.8, (S * (H + GAP)) / TAU)
+    this.slots.forEach((_, s) => this.angles.push((s / S) * TAU))
 
     this.renderer = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.scene.add(this.group)
-    o.items.forEach((it, i) => this.addCard(it.texture, widths[i], this.angles[i]))
+    this.slots.forEach((it, s) => this.addCard(o.items[it].texture, H * o.items[it].aspect, this.angles[s]))
 
-    o.canvas.style.touchAction = o.mode === 'free' ? 'none' : 'pan-y'
+    o.canvas.style.touchAction = 'none'
     addEventListener('resize', this.resize)
     o.canvas.addEventListener('pointerdown', this.onDown)
     o.canvas.addEventListener('pointerleave', this.onLeave)
     addEventListener('pointermove', this.onMove)
     addEventListener('pointerup', this.onUp)
     addEventListener('pointercancel', this.onCancel)
-    if (o.mode === 'free') {
-      addEventListener('wheel', this.onWheel, { passive: true })
-      addEventListener('keydown', this.onKey)
-    }
+    addEventListener('wheel', this.onWheel, { passive: true })
+    addEventListener('keydown', this.onKey)
     this.sync()
     this.resume()
   }
 
+  /** item index of the front card */
   get index() {
-    return this.active
+    return this.slots[this.active]
   }
 
   private addCard(tex: Texture, w: number, angle: number) {
     const R = this.radius
-    const geo = new PlaneGeometry(w, H, 32, 1)
+    const geo = new PlaneGeometry(w, H, 1, 24)
     const pos = geo.attributes.position
-    // bend the plane onto the ring's curve (done on the CPU so raycasting stays exact)
+    // bend the plane onto the wheel's curve (CPU side so raycasting stays exact)
     for (let i = 0; i < pos.count; i++) {
-      const a = pos.getX(i) / R
-      pos.setX(i, Math.sin(a) * R)
+      const a = pos.getY(i) / R
+      pos.setY(i, Math.sin(a) * R)
       pos.setZ(i, (Math.cos(a) - 1) * R)
     }
     pos.needsUpdate = true
@@ -130,12 +136,16 @@ export class Ring {
       vertexShader: vert,
       fragmentShader: frag,
       side: DoubleSide,
-      uniforms: { uTex: { value: tex }, uSplit: { value: 0 }, uDir: { value: new Vector2(1, 0) }, uDim: { value: 0 } },
+      transparent: true,
+      uniforms: {
+        uTex: { value: tex }, uSplit: { value: 0 }, uDir: { value: new Vector2(0, 1) },
+        uDim: { value: 0 }, uGrey: { value: 0 }, uFade: { value: 0 },
+      },
     })
     const mesh = new Mesh(geo, mat)
     mesh.position.z = R
     const holder = new Group()
-    holder.rotation.y = angle
+    holder.rotation.x = angle // positive = below the front card
     holder.add(mesh)
     this.group.add(holder)
     this.meshes.push(mesh)
@@ -150,27 +160,31 @@ export class Ring {
     const h = c.clientHeight || innerHeight
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
-    this.mul = w < 700 ? 1.5 : 1
+    this.mul = w < 700 ? 1.45 : 1
     this.camera.updateProjectionMatrix()
+    this.ppu = h / (2 * this.view * this.mul * Math.tan((FOV * Math.PI) / 360))
+  }
+
+  /** On-screen size (CSS px) of item i's card when it is at the front and the camera is at rest. */
+  frontSize(i: number) {
+    return { w: H * this.o.items[i].aspect * this.ppu, h: H * this.ppu }
   }
 
   private nearest() {
     let best = 0
     let bd = Infinity
-    this.angles.forEach((a, i) => {
+    this.angles.forEach((a, s) => {
       const d = Math.abs(wrap(a + this.rot))
       if (d < bd) {
         bd = d
-        best = i
+        best = s
       }
     })
     return best
   }
 
-  /** Free mode: rotate the shortest way so card i faces the viewer. */
-  goTo(i: number, instant = false) {
-    if (this.o.mode !== 'free') return
-    const target = this.rot - wrap(this.angles[i] + this.rot)
+  private goToSlot(s: number, instant = false) {
+    const target = this.rot - wrap(this.angles[s] + this.rot)
     this.vel = 0
     this.tween?.kill()
     this.tween = null
@@ -179,13 +193,13 @@ export class Ring {
       this.sync()
       return
     }
-    const s = { r: this.rot }
-    this.tween = gsap.to(s, {
+    const st = { r: this.rot }
+    this.tween = gsap.to(st, {
       r: target,
       duration: 1.1,
       ease: 'power3.inOut',
       onUpdate: () => {
-        this.rot = s.r
+        this.rot = st.r
       },
       onComplete: () => {
         this.tween = null
@@ -193,19 +207,25 @@ export class Ring {
     })
   }
 
-  /** +1 = the card on the right comes to the front. */
-  next(dir: 1 | -1) {
-    const n = this.angles.length
-    this.goTo((this.active + dir + n) % n)
+  /** Turn the shortest way so a card showing item i faces the viewer. */
+  goTo(i: number, instant = false) {
+    let best = this.active
+    let bd = Infinity
+    this.slots.forEach((it, s) => {
+      if (it !== i) return
+      const d = Math.abs(wrap(this.angles[s] + this.rot))
+      if (d < bd) {
+        bd = d
+        best = s
+      }
+    })
+    this.goToSlot(best, instant)
   }
 
-  /** Scroll mode: 0 = first card in front, 1 = last card in front. */
-  setProgress(p: number) {
-    const n = this.angles.length
-    const f = Math.max(0, Math.min(1, p)) * (n - 1)
-    const i0 = Math.floor(f)
-    const i1 = Math.min(n - 1, i0 + 1)
-    this.goal = -(this.angles[i0] + (this.angles[i1] - this.angles[i0]) * (f - i0))
+  /** +1 = the card below comes up to the front. */
+  next(dir: 1 | -1) {
+    const S = this.slots.length
+    this.goToSlot((this.active + dir + S) % S)
   }
 
   private onWheel = (e: WheelEvent) => {
@@ -221,7 +241,7 @@ export class Ring {
     }
     this.wheelAcc += d
     if (Math.abs(this.wheelAcc) > 40) {
-      this.next(this.wheelAcc > 0 ? 1 : -1) // scroll down → card on the right
+      this.next(this.wheelAcc > 0 ? 1 : -1) // scroll down → card below
       this.wheelAcc = 0
       this.wheelLock = now + 620
     }
@@ -237,13 +257,11 @@ export class Ring {
 
   private onDown = (e: PointerEvent) => {
     if (!this.running) return
-    this.drag = { on: true, x: e.clientX, y: e.clientY, moved: 0, touch: e.pointerType !== 'mouse', from: this.active }
+    this.drag = { on: true, x: e.clientX, y: e.clientY, moved: 0, from: this.active }
     this.setPointer(e)
-    if (this.o.mode === 'free') {
-      this.tween?.kill()
-      this.tween = null
-      this.vel = 0
-    }
+    this.tween?.kill()
+    this.tween = null
+    this.vel = 0
   }
 
   private onMove = (e: PointerEvent) => {
@@ -255,11 +273,11 @@ export class Ring {
     this.drag.x = e.clientX
     this.drag.y = e.clientY
     this.drag.moved += Math.abs(dx) + Math.abs(dy)
-    if (this.o.mode !== 'free') return
-    // drag left / swipe up → card on the right comes forward
-    const d = this.drag.touch && Math.abs(dy) > Math.abs(dx) ? dy : dx
-    this.rot += d * 0.0045
-    this.vel = d * 0.0045
+    // drag up (or left) → card below comes forward; the wheel follows the pointer 1:1
+    const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx
+    const k = 1 / (this.radius * this.ppu)
+    this.rot += d * k
+    this.vel = d * k
   }
 
   private onUp = (e: PointerEvent) => {
@@ -279,10 +297,9 @@ export class Ring {
   }
 
   private release() {
-    if (this.o.mode !== 'free') return
     const n = this.nearest()
-    if (n === this.drag.from && Math.abs(this.vel) > 0.012) this.next(this.vel < 0 ? 1 : -1)
-    else this.goTo(n)
+    if (n === this.drag.from && Math.abs(this.vel) > 0.003) this.next(this.vel < 0 ? 1 : -1)
+    else this.goToSlot(n)
   }
 
   private onLeave = (e: PointerEvent) => {
@@ -293,14 +310,14 @@ export class Ring {
     if (!this.running || document.querySelector('dialog[open]')) return
     const t = e.target as HTMLElement
     if (t.closest('input, textarea, select')) return
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
       e.preventDefault()
       this.next(1)
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
       e.preventDefault()
       this.next(-1)
     } else if (e.key === 'Enter' && (t === document.body || t === this.o.canvas)) {
-      this.o.onSelect?.(this.active, true)
+      this.o.onSelect?.(this.index, true)
     }
   }
 
@@ -312,62 +329,61 @@ export class Ring {
   }
 
   private click() {
-    const i = this.pick()
-    if (i < 0) return
-    const front = i === this.active
-    if (this.o.mode === 'free' && !front) this.goTo(i)
-    this.o.onSelect?.(i, front)
+    const s = this.pick()
+    if (s < 0) return
+    const front = s === this.active
+    if (!front) this.goToSlot(s)
+    this.o.onSelect?.(this.slots[s], front)
   }
 
   private sync() {
     const k = this.nearest()
-    if (k !== this.active) {
-      this.active = k
-      this.o.onActive?.(k)
-    }
+    if (k === this.active) return
+    const S = this.slots.length
+    const dir: 1 | -1 = this.active < 0 || (k - this.active + S) % S <= S / 2 ? 1 : -1
+    this.active = k
+    this.o.onActive?.(this.slots[k], dir)
   }
 
   private tick = () => {
-    if (this.o.mode === 'free') {
-      if (!this.tween && !this.drag.on) {
-        this.rot += this.vel
-        this.vel *= 0.88
-      }
-    } else {
-      this.rot += (this.goal - this.rot) * (this.o.reduced ? 1 : 0.1)
+    if (!this.tween && !this.drag.on) {
+      this.rot += this.vel
+      this.vel *= 0.88
     }
     const speed = Math.abs(this.rot - this.lastRot)
     this.lastRot = this.rot
-    this.group.rotation.y = this.rot
+    this.group.rotation.x = this.rot
     this.sync()
 
-    const k = 2.8 / this.radius
     const px = this.pointer.x > 1.5 ? 0 : this.pointer.x
     const py = this.pointer.x > 1.5 ? 0 : this.pointer.y
     if (!this.o.reduced) {
-      this.tilt.x += (py * 0.06 * k - this.tilt.x) * 0.06
-      this.tilt.y += (px * 0.08 * k - this.tilt.y) * 0.06
-      this.scene.rotation.x = 0.04 - this.tilt.x
+      this.tilt.x += (py * 0.05 - this.tilt.x) * 0.06
+      this.tilt.y += (px * 0.09 - this.tilt.y) * 0.06
+      this.scene.rotation.x = -this.tilt.x
       this.scene.rotation.y = this.tilt.y
     }
-    this.camera.position.set(0, 0.2, this.radius + this.dist * this.mul)
-    this.camera.lookAt(0, 0, this.radius * 0.5)
+    this.camera.position.set(0, 0, this.radius + this.dist * this.mul)
+    this.camera.lookAt(0, 0, 0)
 
     const prev = this.hovered
     this.hovered = this.drag.on && this.drag.moved > 8 ? -1 : this.pick()
     if (this.hovered !== prev && this.hovered >= 0) this.pulse[this.hovered] = 1
-    this.o.canvas.style.cursor = this.hovered >= 0 ? 'pointer' : this.o.mode === 'free' ? 'grab' : ''
+    this.o.canvas.style.cursor = this.hovered >= 0 ? 'pointer' : 'grab'
 
-    const spin = Math.min(speed * 0.35, 0.03)
+    const spin = Math.min(speed * 0.5, 0.03)
     const move = Math.min(this.pointerSpeed * 0.12, 0.014)
     this.pointerSpeed *= 0.85
-    this.mats.forEach((m, i) => {
-      this.hover[i] += ((i === this.hovered ? 1 : 0) - this.hover[i]) * 0.15
-      this.pulse[i] *= 0.92
+    this.mats.forEach((m, s) => {
+      this.hover[s] += ((s === this.hovered ? 1 : 0) - this.hover[s]) * 0.15
+      this.pulse[s] *= 0.92
+      const off = Math.abs(wrap(this.angles[s] + this.rot))
       const u = m.uniforms
-      u.uSplit.value = this.o.reduced ? 0 : this.pulse[i] * 0.014 + this.hover[i] * move + spin
-      u.uDir.value.set(px || 1, py * 0.4).normalize()
-      u.uDim.value = Math.max(0, Math.min(1, (0.25 - Math.cos(this.angles[i] + this.rot)) * 0.9))
+      u.uSplit.value = this.o.reduced ? 0 : this.pulse[s] * 0.014 + this.hover[s] * move + spin
+      u.uDir.value.set(px * 0.6, 1).normalize() // mostly vertical, the way the wheel turns
+      u.uGrey.value = Math.min(1, Math.max(0, (off - 0.06) / 0.3))
+      u.uDim.value = Math.max(0, Math.min(1, (0.35 - Math.cos(off)) * 0.9))
+      u.uFade.value = Math.max(0, Math.min(0.9, (off - 0.9) / 1.1))
     })
     this.renderer.render(this.scene, this.camera)
   }

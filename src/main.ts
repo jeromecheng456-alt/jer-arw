@@ -87,24 +87,40 @@ function markToc(i: number) {
   })
 }
 
-// ---- home title swap
+// ---- home title swap + corner brackets round the front card (after eugenetkv.com)
 const titleEl = $('#title')
 const metaEl = $('#meta')
-function setTitle(i: number) {
+const yearEl = $('#year')
+const countEl = $('#count')
+const frameEl = $('#rf')
+const pad2 = (n: number) => String(n).padStart(2, '0')
+function sizeFrame(i: number) {
+  if (!hero) return
+  const s = hero.frontSize(i)
+  frameEl.style.setProperty('--w', `${Math.round(s.w)}px`)
+  frameEl.style.setProperty('--h', `${Math.round(s.h)}px`)
+}
+addEventListener('resize', () => hero && sizeFrame(hero.index))
+function setTitle(i: number, dir: 1 | -1 = 1) {
   markToc(i)
+  sizeFrame(i)
   const e = events[i]
+  const labels = [metaEl, yearEl, countEl]
   const apply = () => {
     titleEl.textContent = e.title
-    metaEl.textContent = `${e.place} · ${e.year}`
+    metaEl.textContent = e.place
+    yearEl.textContent = e.year
+    countEl.textContent = `${pad2(i + 1)} / ${pad2(events.length)}`
   }
   if (quiet) return apply()
   audio.tick()
   if (reduced) return apply()
+  // scrolling down: the old name leaves upward and the new one rises from below (reverse going up)
   gsap
     .timeline()
-    .to([titleEl, metaEl], { yPercent: -18, opacity: 0, duration: 0.22, ease: 'power2.in' })
+    .to([titleEl, ...labels], { yPercent: -18 * dir, opacity: 0, duration: 0.22, ease: 'power2.in' })
     .add(apply)
-    .fromTo([titleEl, metaEl], { yPercent: 18, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'power3.out' })
+    .fromTo([titleEl, ...labels], { yPercent: 18 * dir, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'power3.out' })
 }
 
 // ---- lightbox
@@ -128,6 +144,7 @@ async function route(first = false) {
     lightbox.closeNow()
     if (!first) {
       if (mode === 'home' && ev) {
+        homeEl.classList.add('diving')
         await Promise.all([hero.dive(), cover(ev.title, { reduced, delay: 0.25 })])
       } else {
         await cover(ev ? ev.title : 'jer.arw', { reduced, script: !ev })
@@ -146,6 +163,7 @@ async function route(first = false) {
       document.title = `${ev.title} — jer.arw`
     } else {
       homeEl.hidden = false
+      homeEl.classList.remove('diving')
       setMode('home')
       hero.resetView()
       hero.resume()
@@ -161,7 +179,9 @@ async function route(first = false) {
     const enter = () => {
       if (view) return view.enter()
       hero.intro()
-      if (!reduced) gsap.from([metaEl, titleEl], { yPercent: 30, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.08 })
+      if (reduced) return
+      gsap.from(titleEl, { yPercent: 30, opacity: 0, duration: 1.1, ease: 'power3.out' })
+      gsap.fromTo(frameEl, { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 1.3, delay: 0.6, ease: 'expo.out' })
     }
     if (first) enter()
     else {
@@ -192,13 +212,13 @@ void runLoader([document.fonts.ready, ...coverTex], reduced, (sound) => audio.en
       const c = coverOf(e)
       return { aspect: c.w / c.h, texture: textures[i] }
     }),
-    mode: 'free',
     reduced,
     onActive: setTitle,
     onSelect: (i, front) => {
       if (front) location.hash = `#/${events[i].slug}`
     },
   })
+  sizeFrame(hero.index)
   quiet = false
   if (!reduced) gsap.from('.toc li, .bar > *', { opacity: 0, y: -8, stagger: 0.05, duration: 0.8, ease: 'power3.out' })
   await route(true)

@@ -46,9 +46,14 @@
 
   <main id="main" tabindex="-1">
     <section id="home" class="hero" aria-label="Events">
-      <p class="meta" id="meta"></p>
       <div class="title" aria-live="polite"><h1 id="title"></h1></div>
       <canvas id="ring" class="ring-canvas" aria-hidden="true"></canvas>
+      <div class="rf" id="rf">
+        <i class="rf-c tl"></i><i class="rf-c tr"></i><i class="rf-c bl"></i><i class="rf-c br"></i>
+        <p class="rf-l rf-tl" id="meta"></p>
+        <p class="rf-l rf-bl" id="count"></p>
+        <p class="rf-l rf-br" id="year"></p>
+      </div>
       <p class="hint"><span class="hint-desktop">Scroll or drag to turn · click to enter</span><span class="hint-touch">Swipe to turn · tap to enter</span></p>
     </section>
     <div id="event-root"></div>

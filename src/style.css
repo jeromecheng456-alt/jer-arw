@@ -72,7 +72,10 @@ main:focus { outline: none; }
   pointer-events: none;
 }
 .bar > * { pointer-events: auto; }
-html[data-mode='event'] .bar { background: var(--bg); padding-top: 10px; padding-bottom: 8px; }
+html[data-mode='event'] .bar { background: var(--bg); padding-top: 8px; padding-bottom: 6px; align-items: center; }
+html[data-mode='event'] .logo { font-size: 30px; }
+@media (max-width: 1240px) { html[data-mode='event'] .now { display: none; } }
+@media (max-width: 1000px) { html[data-mode='event'] .ctl-label { display: none; } }
 .bar-left { display: flex; align-items: baseline; gap: 22px; }
 .logo { font-family: var(--script); font-size: clamp(34px, 3.4vw, 48px); line-height: 1; text-decoration: none; letter-spacing: 0; }
 .bar-index { display: none; text-transform: uppercase; text-decoration: none; color: var(--muted); }
@@ -105,7 +108,22 @@ html[data-mode='event'] .bar-index { display: inline; }
   font-size: clamp(110px, 31vw, 470px); line-height: 0.9; letter-spacing: -0.02em;
 }
 .title h1:focus { outline: none; }
-.meta { position: absolute; top: 13vh; left: 0; right: 0; margin: 0; text-align: center; text-transform: uppercase; color: var(--muted); z-index: 2; pointer-events: none; }
+/* corner brackets round the front card, labels beside them (after eugenetkv.com) */
+.rf {
+  position: absolute; inset: 0; margin: auto; z-index: 2; pointer-events: none;
+  width: calc(var(--w, 320px) + 40px); height: calc(var(--h, 420px) + 40px);
+  transition: width 0.9s var(--ease), height 0.9s var(--ease);
+}
+.hero.diving .rf { opacity: 0 !important; transition: opacity 0.3s; }
+.rf-c { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ink); }
+.rf-c.tl { left: 0; top: 0; border-width: 1px 0 0 1px; }
+.rf-c.tr { right: 0; top: 0; border-width: 1px 1px 0 0; }
+.rf-c.bl { left: 0; bottom: 0; border-width: 0 0 1px 1px; }
+.rf-c.br { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
+.rf-l { position: absolute; margin: 0; white-space: nowrap; text-transform: uppercase; line-height: 1; }
+.rf-tl { right: calc(100% + 12px); top: -0.5em; }
+.rf-bl { right: calc(100% + 12px); bottom: -0.5em; color: var(--muted); }
+.rf-br { left: calc(100% + 12px); bottom: -0.5em; }
 .hint { position: absolute; bottom: 22px; left: 0; right: 0; margin: 0; text-align: center; color: var(--muted); text-transform: uppercase; pointer-events: none; }
 .hint-touch { display: none; }
 @media (hover: none) { .hint-desktop { display: none; } .hint-touch { display: inline; } }
@@ -116,7 +134,17 @@ html[data-mode='event'] .bar-index { display: inline; }
 .wall-copy { position: absolute; left: 0; top: 0; will-change: transform; }
 .wt { position: absolute; overflow: hidden; background: var(--tile) center / cover no-repeat; cursor: inherit; }
 .wt img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: transform 0.9s var(--ease); }
-.wt:hover img { transform: scale(1.05); }
+.ev[data-wall='centre'] .wt:hover img { transform: scale(1.05); }
+/* hover frame (wall: 'hover'): a mat the colour of the page grows out from the photo over its neighbours */
+.wall-copy.has-mat { z-index: 1; }
+.wt.on { z-index: 3; }
+.wm { position: absolute; z-index: 2; background: var(--bg); transition: background-color 0.5s; }
+.wm-cap { position: absolute; margin: 0; display: grid; gap: 3px; font-size: 10px; line-height: 1.35; text-transform: uppercase; pointer-events: none; }
+.wm-cap span + span { color: var(--muted); }
+/* intro: one photo flicks through the best shots before the wall opens out */
+.wi { position: fixed; z-index: 5; overflow: hidden; background: var(--tile); pointer-events: none; }
+.wi img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.wi img.on { opacity: 1; }
 .wt:focus-visible { outline-offset: -3px; z-index: 1; }
 .wf { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .wf-btn { position: relative; display: block; width: 100%; overflow: hidden; background: var(--tile); cursor: zoom-in; }
@@ -133,14 +161,21 @@ html[data-mode='event'] .bar-index { display: inline; }
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
   padding: 9px var(--gutter); background: var(--bg); text-transform: uppercase;
 }
-.ev-bar p { margin: 0; }
+.ev-bar > * { margin: 0; }
+.ev-name { display: inline; margin: 0; font: inherit; }
+.ev-name:focus { outline: none; }
 .ev-bar-c { color: var(--muted); }
 .ev-bar-r { justify-self: end; display: flex; gap: 20px; }
 .ev-clock { color: var(--muted); font-variant-numeric: tabular-nums; }
 .ev-next { text-decoration: none; border-bottom: 1px solid var(--accent); }
 .ev-next:hover { color: var(--accent); }
 /* TOC chips stay readable over photos (inverted chip = current event) */
-html[data-mode='event'] .toc ol { gap: 6px; }
+html[data-mode='event'] .toc { top: 10px; left: 50%; transform: translateX(-50%); z-index: 21; }
+html[data-mode='event'] .toc ol { display: flex; gap: 6px; }
+html[data-mode='event'] .toc-n::before { content: '('; }
+html[data-mode='event'] .toc-n::after { content: ')'; }
+html[data-mode='event'] .toc-n { width: auto; }
+html[data-mode='event'] .toc button { gap: 6px; }
 html[data-mode='event'] .toc button { background: var(--bg); padding: 4px 8px; color: var(--ink); }
 html[data-mode='event'] .toc button:hover { color: var(--accent); }
 html[data-mode='event'] .toc button.on { background: var(--ink); color: var(--bg); }
@@ -178,7 +213,10 @@ html[data-mode='event'] .toc button.on .toc-t::after { transform: scaleX(0); }
   .toc-n { display: none; }
   html[data-mode='event'] .toc { display: none; }
   .hint { bottom: 22px; }
-  .meta { top: 14vh; }
+  .rf-l { display: none; }
+  /* the wheel fills a phone screen, so the name sits in front, inverted against whatever is behind */
+  .title { z-index: 3; mix-blend-mode: difference; }
+  .title h1 { color: #fff; }
   .title { place-content: end center; padding-bottom: 116px; }
   .title h1 { font-size: 21vw; }
   .ev-bar { grid-template-columns: 1fr auto; }
