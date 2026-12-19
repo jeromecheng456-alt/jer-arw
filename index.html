@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>jer.arw — photography</title>
+  <meta name="description" content="Travel photography by jer.arw: Japan, Korea, Phuket, Rinjani." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}</script>
+</head>
+<body>
+  <a class="skip" href="#toc">Skip to events</a>
+  <header class="bar">
+    <a class="logo" href="./" aria-label="jer.arw home">jer.arw</a>
+    <div class="controls">
+      <button id="sound" class="ctl" aria-pressed="false" aria-label="Sound off"><span class="ctl-label">Sound</span><span class="ctl-state" data-on="On" data-off="Off">Off</span></button>
+      <button id="theme" class="ctl" aria-label="Switch to dark mode"><span class="ctl-label">Mode</span><span class="ctl-state">Light</span></button>
+    </div>
+  </header>
+
+  <nav id="toc" class="toc" aria-label="Events"><ol id="toc-list"></ol></nav>
+
+  <main>
+    <section class="hero" aria-label="Events">
+      <div class="title" aria-live="polite">
+        <span class="meta" id="meta"></span>
+        <h1 id="title"></h1>
+      </div>
+      <canvas id="ring" aria-hidden="true"></canvas>
+      <p class="hint"><span class="hint-desktop">Scroll or drag to rotate · click to enter</span><span class="hint-touch">Swipe to rotate · tap to enter</span></p>
+      <p class="toast" id="toast" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
