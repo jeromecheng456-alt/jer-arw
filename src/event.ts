@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import { events, type EventData } from './data'
-import { allOf, bestOf, src } from './content'
+import { allOf, bestOf, src, type Photo } from './content'
 import { audio } from './audio'
 import { rgbHover } from './rgb'
 import type { Lightbox } from './lightbox'
@@ -208,32 +208,60 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
   const pointer = { x: -1, y: -1, mouse: false, inside: false }
   const closed = () => `inset(${py}px ${px}px ${py}px ${px}px)` // mat clipped to the photo itself
 
+  const BOX = 'left,top,width,height'
+  /** The tile's normal place in its copy. */
+  const baseRect = (t: HTMLElement) => ({ left: Number(t.dataset.c) * px, top: Number(t.dataset.r) * py, width: cw, height: ch })
+  /** Where the hovered photo opens to: its real shape (uncropped), centred on its tile, kept inside the frame. */
+  function openRect(t: HTMLElement, p: Photo) {
+    const a = p.w / p.h
+    let w = a > cw / ch ? ch * a : cw // landscape widens, tall phone shots grow taller
+    let h = w / a
+    const k = Math.min(1, (cw + 2 * px - 60) / w, (ch + 2 * py - 92) / h) // 30px side margin, room for the caption
+    w = Math.round(w * k)
+    h = Math.round(h * k)
+    const b = baseRect(t)
+    return { left: Math.round(b.left + cw / 2 - w / 2), top: Math.round(b.top + ch / 2 - h / 2), width: w, height: h }
+  }
+
   function hoverOn(t: HTMLElement) {
     if (!hoverMode || introOn || t === hov) return
-    hoverOff()
+    const prev = hoverOff()
     const copy = t.parentElement!
     const r = Number(t.dataset.r)
     const col = Number(t.dataset.c)
+    // the previous photo is under this frame: let it shrink back out of sight instead of popping
+    if (prev && prev.parentElement === copy && Math.abs(Number(prev.dataset.r) - r) <= 1 && Math.abs(Number(prev.dataset.c) - col) <= 1) {
+      prev.classList.remove('on')
+    }
     const p = all[Number(t.dataset.i)]
+    const o = openRect(t, p)
+    const mx = col * px - px // frame's top-left in copy coords
+    const my = r * py - py
     const m = document.createElement('div')
     m.className = 'wm'
-    m.style.cssText = `left:${col * px - px}px;top:${r * py - py}px;width:${cw + 2 * px}px;height:${ch + 2 * py}px`
-    m.innerHTML = `<p class="wm-cap" style="left:${px}px;top:${py + ch + 8}px;max-width:${cw + px - 16}px"><span>${esc(e.title)} · ${esc(e.year)}</span><span>${esc(p.alt)}</span></p>`
+    m.style.cssText = `left:${mx}px;top:${my}px;width:${cw + 2 * px}px;height:${ch + 2 * py}px`
+    m.innerHTML = `<p class="wm-cap" style="left:${o.left - mx}px;top:${o.top + o.height - my + 8}px;max-width:${Math.max(cw + px - 16, o.width)}px"><span>${esc(e.title)} · ${esc(e.year)}</span><span>${esc(p.alt)}</span></p>`
     copy.append(m)
     copy.classList.add('has-mat')
     t.classList.add('on')
     hov = t
     hovMat = m
     const cap = m.firstElementChild as HTMLElement
-    if (c.reduced) return
+    gsap.killTweensOf(t, BOX)
+    if (c.reduced) {
+      gsap.set(t, o)
+      return
+    }
     gsap.fromTo(m, { clipPath: closed() }, { clipPath: 'inset(0px 0px 0px 0px)', duration: 0.6, ease: 'power3.out' })
-    gsap.fromTo(cap, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.45, delay: 0.2, ease: 'power2.out' })
+    gsap.to(t, { ...o, duration: 0.65, ease: 'power3.out' })
+    gsap.fromTo(cap, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.45, delay: 0.25, ease: 'power2.out' })
   }
 
-  function hoverOff() {
+  /** Close the frame; returns the photo that was framed. */
+  function hoverOff(): HTMLElement | null {
     const t = hov
     const m = hovMat
-    if (!t || !m) return
+    if (!t || !m) return null
     hov = hovMat = null
     const done = () => {
       m.remove()
@@ -241,11 +269,18 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
       const cp = t.parentElement
       if (cp && !cp.querySelector('.wm')) cp.classList.remove('has-mat')
     }
-    if (c.reduced) return done()
+    gsap.killTweensOf(t, BOX)
+    if (c.reduced) {
+      gsap.set(t, baseRect(t))
+      done()
+      return t
+    }
     const cap = m.firstElementChild as HTMLElement
     gsap.killTweensOf([m, cap])
     gsap.to(cap, { opacity: 0, duration: 0.15 })
+    gsap.to(t, { ...baseRect(t), duration: 0.35, ease: 'power2.inOut' })
     gsap.to(m, { clipPath: closed(), duration: 0.35, ease: 'power2.inOut', onComplete: done })
+    return t
   }
 
   /** After the wall stops moving, frame whatever photo is now under a resting mouse. */

@@ -72,7 +72,7 @@ main:focus { outline: none; }
   pointer-events: none;
 }
 .bar > * { pointer-events: auto; }
-html[data-mode='event'] .bar { background: var(--bg); padding-top: 8px; padding-bottom: 6px; align-items: center; }
+html[data-mode='event'] .bar { background: var(--bg); padding-top: 8px; padding-bottom: 6px; align-items: center; pointer-events: auto; } /* solid bar: photos under it can't be hovered */
 html[data-mode='event'] .logo { font-size: 30px; }
 @media (max-width: 1240px) { html[data-mode='event'] .now { display: none; } }
 @media (max-width: 1000px) { html[data-mode='event'] .ctl-label { display: none; } }
