@@ -4,35 +4,69 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>jer.arw — photography</title>
-  <meta name="description" content="Travel photography by jer.arw: Japan, Korea, Phuket, Rinjani." />
+  <meta name="description" content="Travel photography by jer.arw — Japan, Korea, Phuket and Rinjani." />
+  <meta name="theme-color" content="#f2efea" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
+  <meta property="og:title" content="jer.arw — photography" />
+  <meta property="og:description" content="Travel photography: Japan, Korea, Phuket, Rinjani." />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
 <body>
-  <a class="skip" href="#toc">Skip to events</a>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="loader" id="loader">
+    <p class="loader-logo">jer.arw</p>
+    <div class="loader-row">
+      <span class="loader-num">000</span>
+      <span class="loader-bar"><span class="loader-fill"></span></span>
+    </div>
+    <div class="loader-enter" hidden>
+      <button type="button" class="enter" data-sound="on">Enter with sound</button>
+      <button type="button" class="enter enter-quiet" data-sound="off">Enter in silence</button>
+    </div>
+  </div>
+
   <header class="bar">
-    <a class="logo" href="./" aria-label="jer.arw home">jer.arw</a>
+    <div class="bar-left">
+      <a class="logo" href="#/" aria-label="jer.arw — home">jer.arw</a>
+      <a class="bar-index" href="#/">← Index</a>
+    </div>
     <div class="controls">
-      <button id="sound" class="ctl" aria-pressed="false" aria-label="Sound off"><span class="ctl-label">Sound</span><span class="ctl-state" data-on="On" data-off="Off">Off</span></button>
-      <button id="theme" class="ctl" aria-label="Switch to dark mode"><span class="ctl-label">Mode</span><span class="ctl-state">Light</span></button>
+      <span class="now" id="now" aria-live="polite"></span>
+      <button type="button" id="sound" class="ctl" aria-pressed="false" aria-label="Turn sound on"><span class="ctl-label">Sound</span><span class="ctl-state">Off</span></button>
+      <button type="button" id="theme" class="ctl" aria-label="Switch to dark mode"><span class="ctl-label">Mode</span><span class="ctl-state">Light</span></button>
     </div>
   </header>
 
-  <nav id="toc" class="toc" aria-label="Events"><ol id="toc-list"></ol></nav>
+  <nav class="toc" aria-label="Events"><ol id="toc-list"></ol></nav>
 
-  <main>
-    <section class="hero" aria-label="Events">
-      <div class="title" aria-live="polite">
-        <span class="meta" id="meta"></span>
-        <h1 id="title"></h1>
-      </div>
-      <canvas id="ring" aria-hidden="true"></canvas>
-      <p class="hint"><span class="hint-desktop">Scroll or drag to rotate · click to enter</span><span class="hint-touch">Swipe to rotate · tap to enter</span></p>
-      <p class="toast" id="toast" role="status"></p>
+  <main id="main" tabindex="-1">
+    <section id="home" class="hero" aria-label="Events">
+      <p class="meta" id="meta"></p>
+      <div class="title" aria-live="polite"><h1 id="title"></h1></div>
+      <canvas id="ring" class="ring-canvas" aria-hidden="true"></canvas>
+      <p class="hint"><span class="hint-desktop">Scroll or drag to turn · click to enter</span><span class="hint-touch">Swipe to turn · tap to enter</span></p>
+      <a class="credits" href="https://incompetech.com" target="_blank" rel="noopener">Music: Kevin MacLeod · CC BY 4.0</a>
     </section>
+    <div id="event-root"></div>
   </main>
+
+  <div class="curtain" id="curtain" aria-hidden="true"><span class="curtain-title"></span></div>
+
+  <dialog id="lightbox" class="lb" aria-label="Photo viewer">
+    <div class="lb-bg"></div>
+    <div class="lb-stage"><img class="lb-img" alt="" /></div>
+    <p class="lb-cap"><span class="lb-alt"></span><span class="lb-count"></span></p>
+    <button type="button" class="lb-btn lb-close">Close</button>
+    <button type="button" class="lb-btn lb-prev" aria-label="Previous photo">Prev</button>
+    <button type="button" class="lb-btn lb-next" aria-label="Next photo">Next</button>
+  </dialog>
+
+  <noscript><p class="noscript">jer.arw needs JavaScript for its photo rings.</p></noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
