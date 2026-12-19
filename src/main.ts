@@ -1,8 +1,5 @@
 import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import Lenis from 'lenis'
-import 'lenis/dist/lenis.css'
-import { events, music } from './data'
+import { events } from './data'
 import { coverOf, textureOf } from './content'
 import { Ring } from './ring'
 import { audio } from './audio'
@@ -12,17 +9,9 @@ import { cover, reveal } from './curtain'
 import { runLoader } from './loader'
 import './style.css'
 
-gsap.registerPlugin(ScrollTrigger)
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const html = document.documentElement
-
-// ---- smooth scroll (event pages only; home is a fixed stage)
-const lenis = new Lenis({ lerp: reduced ? 1 : 0.1, smoothWheel: !reduced })
-lenis.on('scroll', ScrollTrigger.update)
-gsap.ticker.add((t) => lenis.raf(t * 1000))
-gsap.ticker.lagSmoothing(0)
-lenis.stop()
 
 // ---- theme toggle
 const themeBtn = $<HTMLButtonElement>('#theme')
@@ -50,8 +39,7 @@ function paintSound() {
   soundBtn.setAttribute('aria-pressed', String(audio.on))
   soundBtn.setAttribute('aria-label', audio.on ? 'Turn sound off' : 'Turn sound on')
   soundBtn.querySelector('.ctl-state')!.textContent = audio.on ? 'On' : 'Off'
-  const name = music.tracks[audio.track]
-  now.textContent = audio.on && name ? `♪ ${name}` : ''
+  now.textContent = audio.on ? `♪ ${audio.trackName} · live generative jazz` : ''
 }
 soundBtn.addEventListener('click', () => {
   audio.enable(!audio.on)
@@ -109,8 +97,9 @@ function setTitle(i: number) {
     titleEl.textContent = e.title
     metaEl.textContent = `${e.place} · ${e.year}`
   }
-  if (quiet || reduced) return apply()
-  audio.shutter(0.75)
+  if (quiet) return apply()
+  audio.tick()
+  if (reduced) return apply()
   gsap
     .timeline()
     .to([titleEl, metaEl], { yPercent: -18, opacity: 0, duration: 0.22, ease: 'power2.in' })
@@ -119,12 +108,7 @@ function setTitle(i: number) {
 }
 
 // ---- lightbox
-const lightbox = new Lightbox($<HTMLDialogElement>('#lightbox'), reduced, {
-  open: () => lenis.stop(),
-  close: () => {
-    if (mode === 'event') lenis.start()
-  },
-})
+const lightbox = new Lightbox($<HTMLDialogElement>('#lightbox'), reduced)
 
 // ---- router (#/japan etc. — works on any static host, no rewrites needed)
 function slugFromHash() {
@@ -144,7 +128,6 @@ async function route(first = false) {
     lightbox.closeNow()
     if (!first) {
       if (mode === 'home' && ev) {
-        audio.shutter()
         await Promise.all([hero.dive(), cover(ev.title, { reduced, delay: 0.25 })])
       } else {
         await cover(ev ? ev.title : 'jer.arw', { reduced, script: !ev })
@@ -158,19 +141,12 @@ async function route(first = false) {
       hero.pause()
       homeEl.hidden = true
       setMode('event')
-      view = await mountEvent(ev, eventRoot, { lenis, reduced, lightbox })
-      window.scrollTo(0, 0)
-      lenis.scrollTo(0, { immediate: true, force: true })
-      lenis.start()
-      ScrollTrigger.refresh()
+      view = mountEvent(ev, eventRoot, { reduced, lightbox })
       markToc(events.indexOf(ev))
       document.title = `${ev.title} — jer.arw`
     } else {
       homeEl.hidden = false
       setMode('home')
-      window.scrollTo(0, 0)
-      lenis.scrollTo(0, { immediate: true, force: true })
-      lenis.stop()
       hero.resetView()
       hero.resume()
       quiet = true
@@ -193,7 +169,7 @@ async function route(first = false) {
       gsap.delayedCall(0.3, enter)
       await r
     }
-    if (ev) eventRoot.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+    if (ev) eventRoot.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
   } finally {
     busy = false
   }

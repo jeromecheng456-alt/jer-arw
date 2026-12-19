@@ -16,14 +16,12 @@ export class Lightbox {
   private i = 0
   private from: HTMLElement | null = null
   private reduced: boolean
-  private hooks: { open(): void; close(): void }
   private sx = 0
   private closing = false
 
-  constructor(dlg: HTMLDialogElement, reduced: boolean, hooks: { open(): void; close(): void }) {
+  constructor(dlg: HTMLDialogElement, reduced: boolean) {
     this.dlg = dlg
     this.reduced = reduced
-    this.hooks = hooks
     this.bg = dlg.querySelector('.lb-bg')!
     this.img = dlg.querySelector('.lb-img')!
     this.alt = dlg.querySelector('.lb-alt')!
@@ -89,7 +87,6 @@ export class Lightbox {
     this.closing = false
     this.load(from ? from.currentSrc || from.src : undefined)
     this.dlg.showModal()
-    this.hooks.open()
     audio.shutter()
     if (this.reduced) return
     gsap.fromTo(this.bg, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' })
@@ -124,7 +121,6 @@ export class Lightbox {
     if (!this.dlg.open) return
     gsap.killTweensOf([this.img, this.bg, ...this.chrome])
     this.dlg.close()
-    this.hooks.close()
   }
 
   close() {
@@ -133,7 +129,6 @@ export class Lightbox {
     const done = () => {
       this.dlg.close()
       gsap.set([this.img, this.bg, ...this.chrome], { clearProps: 'transform,opacity' })
-      this.hooks.close()
       this.from?.closest('button')?.focus({ preventScroll: true })
     }
     if (this.reduced) return done()
