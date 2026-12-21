@@ -170,6 +170,15 @@ export class Ring {
     return { w: H * this.o.items[i].aspect * this.ppu, h: H * this.ppu }
   }
 
+  /**
+   * How far (CSS px, +x right, +y down) the pointer tilt has moved the front card off centre,
+   * so page text can drift with it. Scene rotation is Euler XYZ: rotation.y = tilt.y, rotation.x = -tilt.x.
+   */
+  drift() {
+    const k = this.radius * this.ppu
+    return { x: Math.sin(this.tilt.y) * k, y: -Math.cos(this.tilt.y) * Math.sin(this.tilt.x) * k }
+  }
+
   private nearest() {
     let best = 0
     let bd = Infinity

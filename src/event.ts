@@ -77,6 +77,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
   // ---- layout state
   let cw = 0, ch = 0, px = 0, py = 0, cols = 0, rows = 0, W = 0, H = 0, cc = 0, cr = 0, fw = 0, fh = 0
   let copies: HTMLElement[] = []
+  let grids: HTMLElement[][] = [] // per copy: tile at [r * cols + col]
   let tiles: HTMLElement[] = []
   let centreTile: HTMLElement | null = null
   let feats: { imgs: HTMLImageElement[]; count: HTMLElement }[] = []
@@ -104,6 +105,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
 
     world.replaceChildren()
     copies = []
+    grids = []
     tiles = []
     feats = []
     centreTile = null
@@ -114,6 +116,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
       copy.style.width = `${W}px`
       copy.style.height = `${H}px`
       if (k > 0) copy.setAttribute('aria-hidden', 'true')
+      const grid: HTMLElement[] = []
       let s = 0
       for (let r = 0; r < rows; r++) {
         for (let col = 0; col < cols; col++) {
@@ -138,6 +141,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
           b.append(img)
           copy.append(b)
           tiles.push(b)
+          grid[r * cols + col] = b
           if (k === 0 && r === cr && col === cc) centreTile = b
           rgbHover(b, c.reduced) // on the tile: the img itself has pointer-events: none
         }
@@ -158,6 +162,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
       }
       world.append(copy)
       copies.push(copy)
+      grids.push(grid)
     }
     if (!hoverMode) showFeature(featIdx, true)
     // start with the middle tile (hover) / the hole (centre) in the middle of the screen
@@ -223,30 +228,89 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     return { left: Math.round(b.left + cw / 2 - w / 2), top: Math.round(b.top + ch / 2 - h / 2), width: w, height: h }
   }
 
+  /**
+   * The tile whose grid cell is under a screen point, worked out from the grid itself rather than
+   * the DOM: the open frame and the enlarged photo sit on top of the neighbours, so DOM hit-testing
+   * would never reach them. A border line counts as part of the cell to its left / above.
+   */
+  function tileAt(x: number, y: number): HTMLElement | null {
+    for (let k = 0; k < copies.length; k++) {
+      const b = copies[k].getBoundingClientRect()
+      if (x < b.left || x >= b.right || y < b.top || y >= b.bottom) continue
+      const s = b.width / W // world is scaled down slightly while dragging
+      const col = Math.floor((x - b.left) / s / px)
+      const r = Math.floor((y - b.top) / s / py)
+      return grids[k][r * cols + col] ?? null
+    }
+    return null
+  }
+
+  function makeCap(p: Photo, o: ReturnType<typeof openRect>, mx: number, my: number) {
+    const cap = document.createElement('p')
+    cap.className = 'wm-cap'
+    cap.style.cssText = `left:${o.left - mx}px;top:${o.top + o.height - my + 8}px;max-width:${Math.max(cw + px - 16, o.width)}px`
+    cap.innerHTML = `<span>${esc(e.title)} · ${esc(e.year)}</span><span>${esc(p.alt)}</span>`
+    return cap
+  }
+
   function hoverOn(t: HTMLElement) {
     if (!hoverMode || introOn || t === hov) return
-    const prev = hoverOff()
     const copy = t.parentElement!
     const r = Number(t.dataset.r)
     const col = Number(t.dataset.c)
-    // the previous photo is under this frame: let it shrink back out of sight instead of popping
-    if (prev && prev.parentElement === copy && Math.abs(Number(prev.dataset.r) - r) <= 1 && Math.abs(Number(prev.dataset.c) - col) <= 1) {
-      prev.classList.remove('on')
-    }
     const p = all[Number(t.dataset.i)]
     const o = openRect(t, p)
     const mx = col * px - px // frame's top-left in copy coords
     const my = r * py - py
+    const cap = makeCap(p, o, mx, my)
+    const under = (a: HTMLElement) =>
+      a.parentElement === copy && Math.abs(Number(a.dataset.r) - r) <= 1 && Math.abs(Number(a.dataset.c) - col) <= 1
+
+    // frame already open in this copy: slide it over to the new photo instead of closing and reopening
+    const prev = hov
+    const pm = hovMat
+    if (prev && pm && prev.parentElement === copy && !c.reduced) {
+      gsap.killTweensOf(prev, BOX)
+      if (under(prev)) prev.classList.remove('on') // ends up under the frame: shrink back out of sight
+      gsap.to(prev, {
+        ...baseRect(prev),
+        duration: 0.35,
+        ease: 'power2.inOut',
+        onComplete: () => {
+          if (hov !== prev) prev.classList.remove('on')
+        },
+      })
+      for (const old of pm.querySelectorAll<HTMLElement>('.wm-cap')) {
+        gsap.killTweensOf(old)
+        gsap.to(old, { opacity: 0, duration: 0.12, onComplete: () => old.remove() })
+      }
+      pm.dataset.x = String(mx)
+      pm.dataset.y = String(my)
+      pm.append(cap)
+      t.classList.add('on')
+      hov = t
+      gsap.killTweensOf(pm)
+      gsap.to(pm, { left: mx, top: my, clipPath: 'inset(0px 0px 0px 0px)', duration: 0.5, ease: 'power3.out' })
+      gsap.killTweensOf(t, BOX)
+      gsap.to(t, { ...o, duration: 0.55, ease: 'power3.out' })
+      gsap.fromTo(cap, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.4, delay: 0.18, ease: 'power2.out' })
+      return
+    }
+
+    hoverOff()
+    // the previous photo is under this frame: let it shrink back out of sight instead of popping
+    if (prev && under(prev)) prev.classList.remove('on')
     const m = document.createElement('div')
     m.className = 'wm'
+    m.dataset.x = String(mx)
+    m.dataset.y = String(my)
     m.style.cssText = `left:${mx}px;top:${my}px;width:${cw + 2 * px}px;height:${ch + 2 * py}px`
-    m.innerHTML = `<p class="wm-cap" style="left:${o.left - mx}px;top:${o.top + o.height - my + 8}px;max-width:${Math.max(cw + px - 16, o.width)}px"><span>${esc(e.title)} · ${esc(e.year)}</span><span>${esc(p.alt)}</span></p>`
+    m.append(cap)
     copy.append(m)
     copy.classList.add('has-mat')
     t.classList.add('on')
     hov = t
     hovMat = m
-    const cap = m.firstElementChild as HTMLElement
     gsap.killTweensOf(t, BOX)
     if (c.reduced) {
       gsap.set(t, o)
@@ -275,22 +339,22 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
       done()
       return t
     }
-    const cap = m.firstElementChild as HTMLElement
-    gsap.killTweensOf([m, cap])
-    gsap.to(cap, { opacity: 0, duration: 0.15 })
+    const caps = [...m.children]
+    gsap.killTweensOf([m, ...caps])
+    gsap.to(caps, { opacity: 0, duration: 0.15 })
     gsap.to(t, { ...baseRect(t), duration: 0.35, ease: 'power2.inOut' })
-    gsap.to(m, { clipPath: closed(), duration: 0.35, ease: 'power2.inOut', onComplete: done })
+    // finish any slide first so the frame closes onto the photo it belongs to
+    gsap.to(m, { left: Number(m.dataset.x), top: Number(m.dataset.y), clipPath: closed(), duration: 0.35, ease: 'power2.inOut', onComplete: done })
     return t
   }
 
-  /** After the wall stops moving, frame whatever photo is now under a resting mouse. */
+  /** Frame whatever photo is under the mouse (on every move, and once the wall settles). */
   function recheck() {
-    if (!hoverMode || !pointer.inside || !pointer.mouse || introOn || blocked()) return
-    const hit = document.elementFromPoint(pointer.x, pointer.y) as HTMLElement | null
-    if (!hit) return
-    const t = hit.closest<HTMLElement>('.wt')
+    if (!hoverMode || !pointer.inside || !pointer.mouse || introOn || fast || blocked()) return
+    const hit = document.elementFromPoint(pointer.x, pointer.y)
+    const t = hit && wall.contains(hit) ? tileAt(pointer.x, pointer.y) : null // not over the bars
     if (t) hoverOn(t)
-    else if (!hit.closest('.wm')) hoverOff()
+    else hoverOff()
   }
 
   // ---- intro (hover mode): one photo in the middle flicks through the best shots, settles onto
@@ -381,6 +445,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
   let lastTick = 0
   let scaled = false
   let moving = false
+  let fast = false
   const drag = { on: false, x: 0, y: 0, moved: 0, t: 0 }
 
   const tick = () => {
@@ -407,7 +472,8 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     }
     if (hoverMode) {
       const speed = Math.abs(tx - ox) + Math.abs(ty - oy) + Math.abs(vx) + Math.abs(vy)
-      if (speed > 8 && hov) hoverOff() // moving fast: drop the frame
+      fast = speed > 8
+      if (fast && hov) hoverOff() // moving fast: drop the frame
       if (speed > 0.5) moving = true
       else if (moving && !drag.on) {
         moving = false
@@ -432,7 +498,10 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     pointer.x = ev.clientX
     pointer.y = ev.clientY
     pointer.mouse = ev.pointerType === 'mouse'
-    if (!drag.on) return
+    if (!drag.on) {
+      recheck()
+      return
+    }
     const dx = ev.clientX - drag.x
     const dy = ev.clientY - drag.y
     drag.x = ev.clientX
@@ -464,10 +533,12 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
   }
   const onClick = (ev: MouseEvent) => {
     if (ev.detail > 0 && drag.moved > 6) return // that was a drag, not a click
-    const t = (ev.target as HTMLElement).closest<HTMLElement>('.wt, .wf-btn')
-    if (!t) return
-    if (t.classList.contains('wf-btn')) c.lightbox.open(all, featIdx, t.querySelector<HTMLImageElement>('.wf-img.on'))
-    else c.lightbox.open(all, Number(t.dataset.i), t.querySelector('img'))
+    const target = ev.target as HTMLElement
+    const f = target.closest<HTMLElement>('.wf-btn')
+    if (f) return c.lightbox.open(all, featIdx, f.querySelector<HTMLImageElement>('.wf-img.on'))
+    // mouse: the photo whose cell was clicked, even if the open frame is on top of it
+    const t = (ev.detail > 0 ? tileAt(ev.clientX, ev.clientY) : null) ?? target.closest<HTMLElement>('.wt')
+    if (t) c.lightbox.open(all, Number(t.dataset.i), t.querySelector('img'))
   }
   const onWheel = (ev: WheelEvent) => {
     ev.preventDefault()
@@ -484,11 +555,6 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     ev.preventDefault()
     tx += d[0]
     ty += d[1]
-  }
-  const onOver = (ev: PointerEvent) => {
-    if (ev.pointerType !== 'mouse' || drag.on) return
-    const t = (ev.target as HTMLElement).closest<HTMLElement>('.wt')
-    if (t) hoverOn(t)
   }
   const onEnter = (ev: PointerEvent) => {
     pointer.inside = true
@@ -520,7 +586,6 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
   wall.addEventListener('wheel', onWheel, { passive: false })
   wall.addEventListener('focusin', onFocus)
   wall.addEventListener('focusout', onBlur)
-  wall.addEventListener('pointerover', onOver)
   wall.addEventListener('pointerenter', onEnter)
   wall.addEventListener('pointerleave', onLeave)
   addEventListener('keydown', onKey)
@@ -561,7 +626,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
       gsap.ticker.remove(tick)
       stopIntro()
       gsap.killTweensOf([world, ...tiles])
-      if (hovMat) gsap.killTweensOf([hovMat, hovMat.firstElementChild!])
+      if (hovMat) gsap.killTweensOf([hovMat, ...hovMat.children])
       clearInterval(clockT)
       clearInterval(slideT)
       clearTimeout(rz)

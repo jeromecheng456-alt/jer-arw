@@ -102,10 +102,19 @@ html[data-mode='event'] .bar-index { display: inline; }
 /* ============ ring stages (home + event) ============ */
 .hero { position: relative; height: 100svh; overflow: hidden; }
 .ring-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; padding-bottom: 2vh; }
+/* the name sits to the right of the front card so the card never covers it; JS fits its size */
+.title {
+  position: absolute; inset: 0 var(--gutter) 0 calc(50% + var(--w, 320px) / 2 + 60px);
+  display: grid; align-content: center; justify-content: start; text-align: left; pointer-events: none;
+  transition: left 0.9s var(--ease);
+}
 .title h1 {
-  margin: 0; font-family: var(--display); font-weight: 500;
-  font-size: clamp(110px, 31vw, 470px); line-height: 0.9; letter-spacing: -0.02em;
+  margin: 0; font-family: var(--display); font-weight: 500; width: max-content; white-space: nowrap;
+  font-size: 160px; line-height: 0.9; letter-spacing: -0.02em;
+}
+@media (max-width: 760px) {
+  /* no room beside the card: name goes under it */
+  .title { inset: calc(50% + var(--h, 420px) / 2 + 28px) var(--gutter) auto; justify-content: center; text-align: center; z-index: 3; }
 }
 .title h1:focus { outline: none; }
 /* corner brackets round the front card, labels beside them (after eugenetkv.com) */

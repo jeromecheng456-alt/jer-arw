@@ -97,10 +97,34 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
 function sizeFrame(i: number) {
   if (!hero) return
   const s = hero.frontSize(i)
-  frameEl.style.setProperty('--w', `${Math.round(s.w)}px`)
-  frameEl.style.setProperty('--h', `${Math.round(s.h)}px`)
+  // on the section so the brackets and the title (placed beside the card) both read them
+  const stage = frameEl.parentElement!
+  stage.style.setProperty('--w', `${Math.round(s.w)}px`)
+  stage.style.setProperty('--h', `${Math.round(s.h)}px`)
 }
-addEventListener('resize', () => hero && sizeFrame(hero.index))
+/** Size the name to fill the space beside the front card (or under it on narrow screens). */
+function fitTitle() {
+  const s = hero ? hero.frontSize(hero.index) : { w: 320, h: 420 }
+  const narrow = innerWidth <= 760
+  const right = titleEl.parentElement!.getBoundingClientRect().right // fixed edge; the left one animates
+  const avail = narrow ? innerWidth * 0.86 : right - (innerWidth / 2 + s.w / 2 + 60)
+  titleEl.style.fontSize = '100px'
+  const at100 = titleEl.getBoundingClientRect().width
+  const fs = Math.min((100 * avail) / at100, narrow ? 72 : Math.min(240, s.h * 0.42))
+  titleEl.style.fontSize = `${Math.max(narrow ? 32 : 44, Math.floor(fs))}px`
+}
+addEventListener('resize', () => {
+  if (!hero) return
+  sizeFrame(hero.index)
+  fitTitle()
+})
+// the name follows the front card as it leans toward the mouse (on the wrapper: the h1 has its own swap tweens)
+const titleBox = titleEl.parentElement!
+gsap.ticker.add(() => {
+  if (!hero || homeEl.hidden) return
+  const d = hero.drift()
+  titleBox.style.transform = `translate3d(${d.x.toFixed(1)}px, ${d.y.toFixed(1)}px, 0)`
+})
 function setTitle(i: number, dir: 1 | -1 = 1) {
   markToc(i)
   sizeFrame(i)
@@ -111,6 +135,7 @@ function setTitle(i: number, dir: 1 | -1 = 1) {
     metaEl.textContent = e.place
     yearEl.textContent = e.year
     countEl.textContent = `${pad2(i + 1)} / ${pad2(events.length)}`
+    fitTitle()
   }
   if (quiet) return apply()
   audio.tick()
@@ -219,6 +244,7 @@ void runLoader([document.fonts.ready, ...coverTex], reduced, (sound) => audio.en
     },
   })
   sizeFrame(hero.index)
+  fitTitle()
   quiet = false
   if (!reduced) gsap.from('.toc li, .bar > *', { opacity: 0, y: -8, stagger: 0.05, duration: 0.8, ease: 'power3.out' })
   await route(true)
