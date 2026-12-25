@@ -5,7 +5,9 @@
 //   photos/<slug>/all/*.jpg        → the bordered grid below
 //   photos/<slug>/alt.json         → optional {"file.jpg": "description for screen readers"}
 //
-// Output: public/photos/<slug>/<group>/<name>-{640,1280,2048}.webp (only re-encodes changed files).
+// Output: public/photos/<slug>/<group>/<name>-{640,1280}.webp for the wall and home page, plus
+// <name>-full.jpg for the photo viewer: the original image data, untouched, with camera metadata removed
+// (only re-encoded if it is over FULL_MAX px, rotated or not a JPEG). Only redoes changed files.
 // Usage: npm run photos
 import sharp from 'sharp'
 import { existsSync } from 'node:fs'
@@ -16,7 +18,8 @@ const ROOT = path.resolve(import.meta.dirname, '..')
 const SRC = path.join(ROOT, 'photos')
 const PUB = path.join(ROOT, 'public')
 const OUT = path.join(PUB, 'photos')
-const SIZES = [640, 1280, 2048]
+const SIZES = [640, 1280]
+const FULL_MAX = 2560
 const IMG = /\.(jpe?g|png|webp|tiff?|avif)$/i
 
 if (!existsSync(SRC)) {
@@ -31,6 +34,18 @@ async function images(dir) {
 }
 const clean = (f) => path.parse(f).name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
+/** Drop EXIF/XMP (APP1), IPTC (APP13) and comments from a JPEG without touching the image data. */
+function stripJpeg(b) {
+  const out = [b.subarray(0, 2)]
+  let i = 2
+  while (i < b.length && b[i] === 0xff && b[i + 1] !== 0xda) {
+    const end = i + 2 + b.readUInt16BE(i + 2)
+    if (![0xe1, 0xed, 0xfe].includes(b[i + 1])) out.push(b.subarray(i, end))
+    i = end
+  }
+  return Buffer.concat([...out, b.subarray(i)])
+}
+
 async function one(file, outBase, alt) {
   const meta = await sharp(file).metadata()
   const turned = (meta.orientation ?? 1) >= 5
@@ -42,7 +57,21 @@ async function one(file, outBase, alt) {
   for (const s of sizes) {
     const out = `${outBase}-${s}.webp`
     if (existsSync(out) && (await stat(out)).mtimeMs > srcTime) continue
-    await sharp(file).rotate().resize({ width: s, withoutEnlargement: true }).webp({ quality: 80 }).toFile(out)
+    await sharp(file).rotate().resize({ width: s, withoutEnlargement: true }).webp({ quality: 92, smartSubsample: true }).toFile(out)
+  }
+  const full = `${outBase}-full.jpg`
+  if (!existsSync(full) || (await stat(full)).mtimeMs <= srcTime) {
+    const asIs = meta.format === 'jpeg' && (meta.orientation ?? 1) === 1 && Math.max(w, h) <= FULL_MAX
+    await writeFile(
+      full,
+      asIs
+        ? stripJpeg(await readFile(file))
+        : await sharp(file)
+            .rotate()
+            .resize({ width: FULL_MAX, height: FULL_MAX, fit: 'inside', withoutEnlargement: true })
+            .jpeg({ quality: 95, chromaSubsampling: '4:4:4' })
+            .toBuffer(),
+    )
   }
   const lq = await sharp(file).rotate().resize({ width: 20 }).webp({ quality: 40 }).toBuffer()
   return {

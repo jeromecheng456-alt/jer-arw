@@ -10,14 +10,15 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 
 // RGB split (cursor passes over a card / the wheel spins); cards away from the front turn grey,
 // and the ones round the back fade out so they don't show through as a dark strip.
+// The -0.7 mip bias keeps the shrunk photo crisp instead of picking a blurrier mipmap.
 const frag = /* glsl */ `
 uniform sampler2D uTex; uniform float uSplit; uniform vec2 uDir; uniform float uDim; uniform float uGrey; uniform float uFade;
 varying vec2 vUv;
 void main(){
   vec2 o = uDir * uSplit;
-  float r = texture2D(uTex, vUv + o).r;
-  float g = texture2D(uTex, vUv).g;
-  float b = texture2D(uTex, vUv - o).b;
+  float r = texture2D(uTex, vUv + o, -0.7).r;
+  float g = texture2D(uTex, vUv, -0.7).g;
+  float b = texture2D(uTex, vUv - o, -0.7).b;
   vec3 col = vec3(r, g, b);
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uGrey);
   col = mix(col, col * 0.5, uDim);

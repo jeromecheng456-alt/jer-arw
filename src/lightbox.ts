@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { src, type Photo } from './content'
+import { fullSrc, type Photo } from './content'
 import { audio } from './audio'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -64,7 +64,7 @@ export class Lightbox {
     this.alt.textContent = p.alt
     this.count.textContent = `${pad(idx + 1)} / ${pad(this.list.length)}`
     this.fit()
-    const want = src(p, Math.min(2048, Math.round(parseFloat(this.img.style.width) * devicePixelRatio)))
+    const want = fullSrc(p)
     if (!thumb) {
       this.img.src = want
       return

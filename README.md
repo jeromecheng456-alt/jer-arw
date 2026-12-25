@@ -34,7 +34,7 @@ photos/travel/all/*.jpg             # the rest of the wall
 photos/travel/alt.json              # caption shown on hover and in the viewer: {"01.jpg": "Tokyo, Japan · 2025"}
 ```
 
-Then `npm run photos`. It writes resized WebP files to `public/photos/` and `src/photos.json`.
+Then `npm run photos`. It writes resized WebP files (wall, home) and a full-quality JPEG (photo viewer) to `public/photos/` and `src/photos.json`.
 Events without photos keep their generated placeholders. New event: add a row in `src/data.ts`
 (slug, title, place, year, optional city + time zone for the clock) and optionally a tune in `STYLES` in `src/audio.ts`.
 

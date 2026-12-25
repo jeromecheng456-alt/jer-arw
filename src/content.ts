@@ -65,6 +65,11 @@ export function src(p: Photo, width: number): string {
   return phURL(p.ph!, Math.min(1400, Math.round(width / (p.w / p.h))))
 }
 
+/** Best-quality file, for the photo viewer. */
+export function fullSrc(p: Photo): string {
+  return p.file ? `${BASE}${p.file}-full.jpg` : src(p, 1400)
+}
+
 export function srcset(p: Photo): string {
   return (p.sizes ?? []).map((s) => `${BASE}${p.file}-${s}.webp ${s}w`).join(', ')
 }
