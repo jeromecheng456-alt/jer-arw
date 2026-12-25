@@ -23,4 +23,5 @@ export interface EventData {
 // To give an event the older fixed centre frame, add  wall: 'centre'  to its line below.
 export const events: EventData[] = [
   { slug: 'travel', title: 'Travel', place: '', year: '', hue: 28, aspect: 0.67 },
+  { slug: 'daniel-caesar', title: 'Daniel Caesar', place: '', year: '', hue: 40, aspect: 0.56 },
 ]

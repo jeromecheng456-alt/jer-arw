@@ -1,4 +1,86 @@
 {
+  "daniel-caesar": {
+    "best": [
+      {
+        "file": "photos/daniel-caesar/best/01",
+        "w": 1440,
+        "h": 2560,
+        "alt": "Daniel Caesar",
+        "sizes": [
+          640,
+          1280
+        ],
+        "lqip": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAAAQBQCdASoUACQAPuVip02pJaOiNVgIASAciWcAAD6PSgK4q8XKu7mwdS5rCezmOIOgAP7o4uPq+zGHzYja/T+knFfsaPK+/b9cV53tUCh4QCCepXEltupi1MAA2zF3dm2VmliV43OH4xbz1FHOE0L++QAAAA=="
+      },
+      {
+        "file": "photos/daniel-caesar/best/02",
+        "w": 1440,
+        "h": 2560,
+        "alt": "Daniel Caesar",
+        "sizes": [
+          640,
+          1280
+        ],
+        "lqip": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAACQBACdASoUACQAPu1mr1EppSQnKrgKATAdiWkA0UQntclhj1gcFjhxt02tdAAA/vFiwhKhbephgOODrwm7fFphFrJoyu6I4WlCa9kT59V1ib9EEg1pXR9uH9mrWDc5cAAAAA=="
+      },
+      {
+        "file": "photos/daniel-caesar/best/03",
+        "w": 1272,
+        "h": 2464,
+        "alt": "Daniel Caesar",
+        "sizes": [
+          640,
+          1272
+        ],
+        "lqip": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADwAwCdASoUACcAPu1ysFKppqSjpWmZMB2JaQAAap0x2WNQ8FKeWKZgAP7zcupCn9qGmApQTUDWvEXhqWfqmdmN8nw8g/AQr9KneXFbGI1dE2ut7qgi2XxhjDDMPVaaqXudFL1II3T8BS3DpqdCAAAA"
+      },
+      {
+        "file": "photos/daniel-caesar/best/04",
+        "w": 1440,
+        "h": 2191,
+        "alt": "Daniel Caesar",
+        "sizes": [
+          640,
+          1280
+        ],
+        "lqip": "data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAADwAwCdASoUAB4APu1qqVAppaOiqA1RMB2JZwAA3tysBz8fd+zonraIAP71ZBvzdUY/tt+lHtNX++f61dpEzTMMspg8oyZam/LDW+NzwUPWx16F7ssene2sf1EquB/MM/cTfnfDYqFu5oJU9OymcytxUfJQHuMPQ5obzmmH5SC/Zg7L2ZlfjKwezim0zt6vyiIHy37HBlFXWAAA"
+      },
+      {
+        "file": "photos/daniel-caesar/best/05",
+        "w": 1440,
+        "h": 2560,
+        "alt": "Daniel Caesar",
+        "sizes": [
+          640,
+          1280
+        ],
+        "lqip": "data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAABwBQCdASoUACQAPu1wrVKppiQipWsxMB2JaQAAfxALXSOal0FlmWZa2AACenqTBFbmK1nAAP75ClzWTnfc5n0vvol9dBSG9BKjD2bvKQxe7a8nOUr4Bc7fE1lvnWXgH2pV0dND8SFr/CbuCZPtywb1NVaLZZUY9jcaOGz+f1dVChhF+hmc+EnUAAAAAA=="
+      },
+      {
+        "file": "photos/daniel-caesar/best/06",
+        "w": 1440,
+        "h": 2560,
+        "alt": "Daniel Caesar",
+        "sizes": [
+          640,
+          1280
+        ],
+        "lqip": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAACQBACdASoUACQAPu1oqlGppaOiqrgKATAdiWkAAGBIA2IKFGsdDKZJMb01LAAA/vQZLTvYjRDHr85WnHXolGOjXVVTsOY3FzcZSL3IDvHQBKhonSxSl9Dc3kJgdYyyYePpyj/dFHWRuRP4mRGTAeYAAAA="
+      },
+      {
+        "file": "photos/daniel-caesar/best/07",
+        "w": 1440,
+        "h": 2560,
+        "alt": "Daniel Caesar",
+        "sizes": [
+          640,
+          1280
+        ],
+        "lqip": "data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAADQBACdASoUACQAPu1mrFCppSQisBVYATAdiWcAAH6QBpPAhYc3LZtZRkP0vBAEgAD+93GxRVwRV6yfVEgrjrkEQN1hEZlyy4dUAlRVOXzIskzw78bCq+Kg7nfGBH6v7d0W/6HTf+5w7AzS8dyv/gZPhybhraz/yUY7AAAA"
+      }
+    ],
+    "all": []
+  },
   "travel": {
     "best": [
       {

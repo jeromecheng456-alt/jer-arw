@@ -46,7 +46,7 @@ const TAU = Math.PI * 2
 const wrap = (a: number) => a - TAU * Math.round(a / TAU)
 const H = 2.4 // card height (world units); width follows the photo's aspect
 const GAP = 0.42 // space between stacked cards
-const MIN_SLOTS = 10 // events repeat round the wheel so it always looks full (a single event stays one still card)
+const MIN_SLOTS = 10 // smallest wheel, in cards; with fewer events the rest of the wheel stays empty (covers never repeat)
 const VIEW = 9.5
 const FOV = 32
 
@@ -92,10 +92,9 @@ export class Ring {
     this.o = o
     this.view = this.dist = o.view ?? VIEW
     const n = o.items.length
-    const reps = n === 1 ? 1 : Math.ceil(MIN_SLOTS / n)
-    for (let r = 0; r < reps; r++) for (let i = 0; i < n; i++) this.slots.push(i)
-    const S = this.slots.length
-    this.radius = Math.max(2.8, (Math.max(S, MIN_SLOTS) * (H + GAP)) / TAU)
+    for (let i = 0; i < n; i++) this.slots.push(i)
+    const S = Math.max(n, MIN_SLOTS)
+    this.radius = Math.max(2.8, (S * (H + GAP)) / TAU)
     this.slots.forEach((_, s) => this.angles.push((s / S) * TAU))
 
     this.renderer = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
@@ -350,8 +349,7 @@ export class Ring {
   private sync() {
     const k = this.nearest()
     if (k === this.active) return
-    const S = this.slots.length
-    const dir: 1 | -1 = this.active < 0 || (k - this.active + S) % S <= S / 2 ? 1 : -1
+    const dir: 1 | -1 = this.active < 0 || wrap(this.angles[k] - this.angles[this.active]) > 0 ? 1 : -1
     this.active = k
     this.o.onActive?.(this.slots[k], dir)
   }
