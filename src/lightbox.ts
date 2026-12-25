@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { fullSrc, type Photo } from './content'
+import { fullSrc, src, type Photo } from './content'
 import { audio } from './audio'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -18,6 +18,8 @@ export class Lightbox {
   private reduced: boolean
   private sx = 0
   private closing = false
+  /** full-quality images of the current photo and its neighbours, loaded ahead so arrows feel instant */
+  private ahead = new Map<Photo, { el: HTMLImageElement; ready: boolean; done: Promise<void> }>()
 
   constructor(dlg: HTMLDialogElement, reduced: boolean) {
     this.dlg = dlg
@@ -57,26 +59,57 @@ export class Lightbox {
     this.img.style.height = `${Math.round(p.h * s)}px`
   }
 
-  private load(thumb?: string) {
-    const p = this.list[this.i]
-    const idx = this.i
-    this.img.alt = p.alt
-    this.alt.textContent = p.alt
-    this.count.textContent = `${pad(idx + 1)} / ${pad(this.list.length)}`
-    this.fit()
-    const want = fullSrc(p)
-    if (!thumb) {
-      this.img.src = want
-      return
+  /** Start loading a photo's full-quality file (once). */
+  private fetch(p: Photo) {
+    let a = this.ahead.get(p)
+    if (!a) {
+      const el = new Image()
+      el.src = fullSrc(p)
+      const entry = { el, ready: false, done: Promise.resolve() }
+      entry.done = el.decode().then(
+        () => void (entry.ready = true),
+        () => void this.ahead.delete(p), // failed: try again next time
+      )
+      this.ahead.set(p, (a = entry))
     }
-    this.img.src = thumb
-    const hi = new Image()
-    hi.src = want
-    hi.decode()
-      .then(() => {
-        if (this.i === idx && this.dlg.open) this.img.src = want
-      })
-      .catch(() => {})
+    return a
+  }
+
+  /** Load the photos either side; forget the ones further away. */
+  private fetchNear(dir: 1 | -1) {
+    const n = this.list.length
+    const near = [0, dir, -dir, 2 * dir].map((d) => this.list[(((this.i + d) % n) + n) % n])
+    for (const p of [...this.ahead.keys()]) if (!near.includes(p)) this.ahead.delete(p)
+    near.forEach((p) => this.fetch(p))
+  }
+
+  /**
+   * Show the current photo. Each photo gets its own <img>: reusing one would stretch the old photo
+   * into the new one's shape until the new file arrives.
+   */
+  private load(dir: 1 | -1 = 1, thumb?: string) {
+    const p = this.list[this.i]
+    const full = this.fetch(p)
+    const el = full.ready ? full.el : new Image()
+    if (!full.ready) {
+      if (p.lqip) el.style.background = `center / cover url("${p.lqip}")`
+      el.src = thumb ?? src(p, 640) // small copy, normally already loaded by the wall
+    }
+    el.className = 'lb-img'
+    el.decoding = 'sync'
+    el.alt = p.alt
+    gsap.killTweensOf([this.img, el])
+    gsap.set(el, { clearProps: 'transform,opacity' })
+    this.img.replaceWith(el)
+    this.img = el
+    this.alt.textContent = p.alt
+    this.count.textContent = `${pad(this.i + 1)} / ${pad(this.list.length)}`
+    this.fit()
+    void full.done.then(() => {
+      if (this.img !== el || !this.dlg.open) return
+      if (full.ready && el !== full.el) el.src = full.el.src
+      this.fetchNear(dir)
+    })
   }
 
   open(list: Photo[], i: number, from?: HTMLImageElement | null) {
@@ -85,8 +118,8 @@ export class Lightbox {
     this.i = i
     this.from = from ?? null
     this.closing = false
-    this.load(from ? from.currentSrc || from.src : undefined)
     this.dlg.showModal()
+    this.load(1, from ? from.currentSrc || from.src : undefined)
     audio.shutter()
     if (this.reduced) return
     gsap.fromTo(this.bg, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' })
@@ -106,14 +139,11 @@ export class Lightbox {
 
   private go(dir: 1 | -1) {
     const n = this.list.length
+    if (n < 2 || this.closing) return
     this.i = (this.i + dir + n) % n
     audio.tick()
-    if (this.reduced) return this.load()
-    gsap
-      .timeline()
-      .to(this.img, { x: -dir * 30, opacity: 0, duration: 0.18, ease: 'power2.in' })
-      .add(() => this.load())
-      .fromTo(this.img, { x: dir * 30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: 'power3.out' })
+    this.load(dir)
+    if (!this.reduced) gsap.fromTo(this.img, { x: dir * 30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, ease: 'power3.out' })
   }
 
   /** Close without animation (used when the route changes underneath). */
