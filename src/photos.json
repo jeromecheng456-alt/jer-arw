@@ -1,1 +1,200 @@
-{}
+{
+  "travel": {
+    "best": [
+      {
+        "file": "photos/travel/best/01-dsc03832",
+        "w": 1363,
+        "h": 2048,
+        "alt": "Mount Fuji across the lake, with a moored boat",
+        "sizes": [
+          640,
+          1280,
+          1363
+        ],
+        "lqip": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAAAQBQCdASoUAB4APtlepE2oJaOiN/qoAQAbCWMArDNVwiLxNK+IarjDGKltQvAf79/gAP0QZTNpt0OmlI51s7YEFi0lfwwyK2LgxF0jIJyX2XnBy0udiCVU4CjJyZTi64e5WsFwD0SDiraNIW5Xa62ZtcnmAA=="
+      },
+      {
+        "file": "photos/travel/best/02-dsc02502",
+        "w": 2048,
+        "h": 1628,
+        "alt": "Striped deck chairs under a patterned beach umbrella",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRpwAAABXRUJQVlA4IJAAAADwAwCdASoUABAAPu1iqU2ppaOiMAgBMB2JQBWABH+emFkBRQxcTamYAPjjrS9LjASVRQxjNpNj6kIODJFVBqTC04Q+Fp8YHyPyddvkbJpFIxv8nwzpThs0hfOMhJj/Ra2XAOC4yl1SFkAhjg4qLIrQeV8eDfKdmDo8Gu8n9yJ2SPyw4n2vxPkzZCcSJowBgAA="
+      },
+      {
+        "file": "photos/travel/best/03-dsc03752",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Red temple gate and giant lanterns at night",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAADQAwCdASoUAA0APu1iqU2ppaOiMAgBMB2JagCdMoAC2x9nGir/WygA/u6ioJMBj7nwkaBupCZ4aw3ZekP/MIRYuo45xMtk/IXp50EKsVsa64sM9nynJdfLFUFr5DYIhZEi8xh/kSl8pSKiiddzo9XOgcghcOpXkxWemq+IAYcUFiB7iYAAAA=="
+      },
+      {
+        "file": "photos/travel/best/04-dsc04130",
+        "w": 1363,
+        "h": 2048,
+        "alt": "Rowing boat on a green river gorge",
+        "sizes": [
+          640,
+          1280,
+          1363
+        ],
+        "lqip": "data:image/webp;base64,UklGRt4AAABXRUJQVlA4INIAAAAQBgCdASoUAB4APu1sq1EppaOiqAqpMB2JaADHHIBNcTIAVMHW/GfovQqxaFmG3ymSJr2ItXSPgQAA/u6vPTXkxdDD027JOWlhz6SAW3MTY4OUO3qL73qGBptrZYDdSOv8O7m7LB1JMYQ9Th4rG7TGLiF6nkUCbNk8ptSch1QoYJa7SFs1Sh8oRmZCeCBLKuF9CtfAdb4DHeNbGx7zD+PPIklfefx/Nyq5Jo2DhDVZY+IlTrRKThBkc60mtHAzDquKdW8ZwORmGpeHH6pEXHsAAAA="
+      },
+      {
+        "file": "photos/travel/best/05-dsc03056",
+        "w": 2048,
+        "h": 1365,
+        "alt": "Golden sunset over a busy beach",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAABQBACdASoUAA0APu1iqU2ppaOiMAgBMB2JZACdMoR3Ff/gJ7TPoFEjGEhAAMp4hqwksqIHadd6TY4GfmdVqQFYs+w7OKTvVYkAjv2dua7iH4PZgWgu5UQUnLj+HUnT39nw47AA"
+      },
+      {
+        "file": "photos/travel/best/06-dsc03693",
+        "w": 1363,
+        "h": 2048,
+        "alt": "Lit-up restaurant signs in a dark alley",
+        "sizes": [
+          640,
+          1280,
+          1363
+        ],
+        "lqip": "data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAAAQBQCdASoUAB4APu1kq1AppSOisBgIATAdiWIAVbmD0OlUKBlQYez3hTtJLmMBEQjIAP7y8wfSouogiD3vQw+O01LK04TRD3U+WhEbxsoffVy+DD4eHZt8DzjipzDlKfSFchCMryXN4CJX0AtXsirNf1uL/EEErG1/E0Mdt5xYBojtrvvulBeIEj9TRL81dt77y4manJ0mzOcWgnAZwDP5km+cAgpWKjLbAxsRb4AAAA=="
+      },
+      {
+        "file": "photos/travel/best/07-dsc02522",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Banana boat riders heading into the surf",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADwAwCdASoUAA0APu1iqk4ppaQiMAgBMB2JZQCsACPgUIos65OM8hwAAP5k0p3loLu51qxZ3z/73TuxK42tIMQsa1/GzQQj1pdbVgb7tWi5oUKkUAYn8Ef6mo2f/Wk6N+yLG5BRMeWIEt8DUAA="
+      },
+      {
+        "file": "photos/travel/best/08-dsc05158",
+        "w": 1363,
+        "h": 2048,
+        "alt": "Glowing tiered building framed by a stone gate",
+        "sizes": [
+          640,
+          1280,
+          1363
+        ],
+        "lqip": "data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAABQBQCdASoUAB4APu1kqU2ppaOiMAgBMB2JZgCzBcBZAA/lcefGqzHjiD+YoAlRCeeF6qAA/vM08XaULTxOyFdvDwF4BRxybli2gRFa1qgaoTsgBzSvKAMV0BMOw41SiYcHBdmxBKUnsHFiRP7U3JhcR1SUoXF4/fNGIY9/TWBeEXgyHN3mD9veuWWBfvtBjd4Ej5Vf+ik7mM55ddwBfdrTanNt7LwU0P0gAA=="
+      },
+      {
+        "file": "photos/travel/best/09-dsc03729",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Five-storey pagoda against a deep blue sky",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAAAwBACdASoUAA0APu1iqU2ppaOiMAgBMB2JbAC7MoADf+v3ch9F9kKgv8AA/uw8SXgy4otfriQjT1oyFfzNA8goVW+6goR81IU3RB1Qz+SvLUr56CxoG1BGei+n/dbBv2aOBJzK2GJb9h2FMr3KEQlLa6CYTyPAl1pZLMcCQQAAAA=="
+      },
+      {
+        "file": "photos/travel/best/10-photo-2026-12-21-23-38-10",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Last light fanning out over a dark sea",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAwCdASoUAA0APu1kqU2ppaOiMAgBMB2JZACdH8ACubCZQxAzYSWAAP7sRBaXGlveWZqYlz3xf+MZNOmnChdymaIbzmud0L2bMOKAmqcG4VVOM82AAA=="
+      }
+    ],
+    "all": [
+      {
+        "file": "photos/travel/all/dsc02652",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Terraced garden with a lily pond",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAACwAwCdASoUAA0APu1iqU2ppaOiMAgBMB2JYgAAUl/ue+EaC3k++AD+6/9AUsA3/+wgP3G17ogKR19082DrkEq0b2dBQ2G1Jff4RR/0H0bqCaGu0d5u62GQ5cCobpqHUmpZeO5RSKBNaLF3ftWsAA=="
+      },
+      {
+        "file": "photos/travel/all/dsc02756",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Swimmers under towering clouds",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAwCdASoUAA0APu1iqk4ppaQiMAgBMB2JZQCdMoADYgc5+65nTYAA/q79zUn2IBycwOGvrLhWT9HJDVs4TAZU4TSUi9wEWtSdtgAA"
+      },
+      {
+        "file": "photos/travel/all/dsc02951",
+        "w": 2048,
+        "h": 1365,
+        "alt": "Handwritten notes covering a ceiling",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADwAwCdASoUAA0APu1iqU2ppaOiMAgBMB2JagCdABxEh8uzf9wlIhvAAP4/1e/EXuNIKKQqSA9RpNqRvJBBkeGos3wv4S8DxqBCkIqBDbGecVnOf7ixgQo2n9Jjd0ICJOhAUUP5fHDzSoEAAAA="
+      },
+      {
+        "file": "photos/travel/all/dsc03814",
+        "w": 2048,
+        "h": 1365,
+        "alt": "Mount Fuji seen through lakeside trees",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAACQAwCdASoUAA0APu1iqU2ppaQiMAgBMB2JQBOgAxKen/6wlviAAP7QnbmL6Jmu0o0yV+q1kmPSk6IJKwJx9lr03RmHMUiq3sMhnTjT+JTfldf6cbD828cqAAA="
+      },
+      {
+        "file": "photos/travel/all/dsc04145",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Red picnic tables on a sunny deck",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAABwBACdASoUAA0APu1iqU2ppaOiMAgBMB2JQBOmUDX/y7AFb8UlDaSxvULa4AD+c1/0vB5WVQg54o/xmG49pja7n5bs47mvVSS0MA12sO0EgpskwOqiJRPnhtGoek5KTyGkaDq07rXj6IAZc/ShTfGZefPmaJZvS69bmfwAK14JKDZ8ilx8KMAA"
+      },
+      {
+        "file": "photos/travel/all/photo-2026-12-21-23-38-14",
+        "w": 2048,
+        "h": 1363,
+        "alt": "Silhouette on the beach at sunset",
+        "sizes": [
+          640,
+          1280,
+          2048
+        ],
+        "lqip": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAwCdASoUAA0APu1iqk4ppaQiMAgBMB2JQBOgA/AidC2+8WZf4U0AAP46FVthXNEP5qZDcRikLDDDpQhFdpIuIvVQGCSL9+Moc8lLuiTq4JTpVKYlrryAAAA="
+      }
+    ]
+  }
+}

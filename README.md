@@ -14,7 +14,8 @@ npm run build    # → dist/
 
 - **Loader**: wordmark + counter, then "Enter with sound / Enter in silence" (the click unlocks audio).
 - **Home**: Three.js vertical wheel of event covers (after eugenetkv.com). Scroll down / drag up / ↓ = next event (the card below rises to the front). Corner brackets frame the front card. Click it to enter.
-- **Event** (`#/japan`): endless wall of equal portrait tiles with thin borders (after Cristina Gottardi's *Paparazza*).
+  With only one event in `src/data.ts`, the wheel shows that event's best shots instead of repeating one cover.
+- **Event** (`#/travel`): endless wall of equal portrait tiles with thin borders (after Cristina Gottardi's *Paparazza*).
   Drag, scroll or use the arrow keys to move; it wraps forever. Hovering a photo grows a frame round it that covers its
   8 neighbours, with a caption underneath. The page opens with one photo flicking through the best shots.
   Per event, `wall: 'centre'` in `src/data.ts` brings back the older fixed 3×3 frame in the middle that cycles the best shots.
@@ -27,20 +28,21 @@ npm run build    # → dist/
 Originals go in `photos/` (git-ignored):
 
 ```
-photos/japan/cover.jpg              # home ring cover
-photos/japan/best/01.jpg … 10.jpg   # highlights: the opening flick (and the centre frame if wall: 'centre')
-photos/japan/all/*.jpg              # the rest of the wall
-photos/japan/alt.json               # optional: {"01.jpg": "Fushimi Inari gates at dawn"}
+photos/travel/cover.jpg             # home ring cover (optional; first "best" otherwise)
+photos/travel/best/01.jpg … 10.jpg  # highlights: the opening flick (and the centre frame if wall: 'centre')
+photos/travel/all/*.jpg             # the rest of the wall
+photos/travel/alt.json              # optional: {"01.jpg": "Fushimi Inari gates at dawn"}
 ```
 
 Then `npm run photos`. It writes resized WebP files to `public/photos/` and `src/photos.json`.
 Events without photos keep their generated placeholders. New event: add a row in `src/data.ts`
-(slug, title, place, year, city + time zone) and a tune in `STYLES` in `src/audio.ts`.
+(slug, title, place, year, optional city + time zone for the clock) and optionally a tune in `STYLES` in `src/audio.ts`.
 
 ## Sound (all generated in code, `src/audio.ts`)
 
 - **Music**: live generative jazz with Web Audio: electric-piano comping, walking/bossa bass, brushes or ride,
-  vibraphone phrases, reverb and vinyl crackle. One tune per page, switching on the next bar:
+  vibraphone phrases, reverb and vinyl crackle. One tune per page, switching on the next bar.
+  Travel has no entry, so it keeps the home tune; the old destination tunes stay in the code, unused:
   Film Paper (home, F, swing), Kyoto Rain (Japan, D♭ ballad), Han River Nights (Korea, E♭ swing),
   Bossa for Kata (Phuket, G bossa), Summit Air (Rinjani, D modal ballad). Edit tempo/key/chords in `STYLES`.
 - **Tick**: home event change, moving across the wall, photo-viewer navigation.

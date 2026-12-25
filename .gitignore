@@ -1,4 +1,4 @@
 node_modules
 dist
 # original full-size photos stay local; processed web versions live in public/photos
-photos/
+/photos/

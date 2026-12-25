@@ -66,7 +66,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     <div class="ev-bar">
       <div class="ev-bar-l">${name} · ${pad(all.length)} photos</div>
       <p class="ev-bar-c"><span class="hint-desktop">Drag or use the arrows to move around</span><span class="hint-touch">Drag to move around</span></p>
-      <p class="ev-bar-r"><span class="ev-clock" aria-hidden="true"></span><a class="ev-next" href="#/${next.slug}">Next · ${esc(next.title)} →</a></p>
+      <p class="ev-bar-r"><span class="ev-clock" aria-hidden="true"></span>${next === e ? '' : `<a class="ev-next" href="#/${next.slug}">Next · ${esc(next.title)} →</a>`}</p>
     </div>`
   root.replaceChildren(el)
 
@@ -155,7 +155,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
           <button type="button" class="wf-btn" style="height:${fh}px" aria-label="Open highlight"${k > 0 ? ' tabindex="-1"' : ''}>
             <img class="wf-img on" alt="" draggable="false"><img class="wf-img" alt="" draggable="false">
           </button>
-          <div class="wf-cap"><${titleTag} class="wf-title" tabindex="-1">${esc(e.title)}</${titleTag}><span>${esc(e.place)} · ${esc(e.year)}</span></div>
+          <div class="wf-cap"><${titleTag} class="wf-title" tabindex="-1">${esc(e.title)}</${titleTag}><span>${esc([e.place, e.year].filter(Boolean).join(' · '))}</span></div>
           <p class="wf-count">Best <span>${pad(featIdx + 1)}</span> / ${pad(best.length)}</p>`
         copy.append(f)
         feats.push({ imgs: [...f.querySelectorAll<HTMLImageElement>('.wf-img')], count: f.querySelector('.wf-count span')! })
@@ -598,10 +598,12 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
   addEventListener('resize', onResize)
 
   // ---- live local clock + slow highlight slideshow (centre mode)
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: e.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-  const paintClock = () => (clock.textContent = `${e.city} ${fmt.format(new Date())}`)
+  const fmt = e.city && e.tz && new Intl.DateTimeFormat('en-GB', { timeZone: e.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  const paintClock = () => {
+    if (fmt) clock.textContent = `${e.city} ${fmt.format(new Date())}`
+  }
   paintClock()
-  const clockT = window.setInterval(paintClock, 1000)
+  const clockT = fmt ? window.setInterval(paintClock, 1000) : 0
   const slideT = hoverMode
     ? 0
     : window.setInterval(() => {
