@@ -22,5 +22,5 @@ export interface EventData {
 // Each event also gets its own generated jazz tune: see STYLES in audio.ts (keyed by slug; no entry = home tune).
 // To give an event the older fixed centre frame, add  wall: 'centre'  to its line below.
 export const events: EventData[] = [
-  { slug: 'travel', title: 'Travel', place: '', year: '2025–2026', hue: 28, aspect: 0.67 },
+  { slug: 'travel', title: 'Travel', place: '', year: '2024–2026', hue: 28, aspect: 0.67 },
 ]

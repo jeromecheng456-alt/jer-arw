@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import { events } from './data'
-import { bestOf, coverOf, textureOf } from './content'
+import { coverOf, textureOf } from './content'
 import { Ring } from './ring'
 import { audio } from './audio'
 import { Lightbox } from './lightbox'
@@ -48,12 +48,6 @@ soundBtn.addEventListener('click', () => {
 audio.onChange(paintSound)
 paintSound()
 
-// ---- home wheel cards: one cover per event; with a single event, its cover + best shots instead
-const cards =
-  events.length > 1
-    ? events.map((e, i) => ({ ev: i, photo: coverOf(e) }))
-    : [...new Set([coverOf(events[0]), ...bestOf(events[0])])].map((photo) => ({ ev: 0, photo }))
-
 // ---- state
 let hero: Ring
 let mode: 'home' | 'event' = 'home'
@@ -91,6 +85,11 @@ function markToc(i: number) {
     if (j === i) b.setAttribute('aria-current', 'true')
     else b.removeAttribute('aria-current')
   })
+}
+
+if (events.length === 1) {
+  $('.hint-desktop').textContent = 'Click the photo to enter'
+  $('.hint-touch').textContent = 'Tap the photo to enter'
 }
 
 // ---- home title swap + corner brackets round the front card (after eugenetkv.com)
@@ -132,16 +131,15 @@ gsap.ticker.add(() => {
   titleBox.style.transform = `translate3d(${d.x.toFixed(1)}px, ${d.y.toFixed(1)}px, 0)`
 })
 function setTitle(i: number, dir: 1 | -1 = 1) {
-  const e = events[cards[i].ev]
-  markToc(cards[i].ev)
+  markToc(i)
   sizeFrame(i)
-  // same event as before (single-event wheel): only the counter changes
-  const labels = titleEl.textContent === e.title ? [countEl] : [titleEl, metaEl, yearEl, countEl]
+  const e = events[i]
+  const labels = [metaEl, yearEl, countEl]
   const apply = () => {
     titleEl.textContent = e.title
     metaEl.textContent = e.place
     yearEl.textContent = e.year
-    countEl.textContent = `${pad2(i + 1)} / ${pad2(cards.length)}`
+    countEl.textContent = events.length > 1 ? `${pad2(i + 1)} / ${pad2(events.length)}` : ''
     fitTitle()
   }
   if (quiet) return apply()
@@ -150,9 +148,9 @@ function setTitle(i: number, dir: 1 | -1 = 1) {
   // scrolling down: the old name leaves upward and the new one rises from below (reverse going up)
   gsap
     .timeline()
-    .to(labels, { yPercent: -18 * dir, opacity: 0, duration: 0.22, ease: 'power2.in' })
+    .to([titleEl, ...labels], { yPercent: -18 * dir, opacity: 0, duration: 0.22, ease: 'power2.in' })
     .add(apply)
-    .fromTo(labels, { yPercent: 18 * dir, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'power3.out' })
+    .fromTo([titleEl, ...labels], { yPercent: 18 * dir, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'power3.out' })
 }
 
 // ---- lightbox
@@ -200,9 +198,9 @@ async function route(first = false) {
       hero.resetView()
       hero.resume()
       quiet = true
-      const idx = events.length > 1 ? events.findIndex((e) => e.slug === current) : -1
+      const idx = events.findIndex((e) => e.slug === current)
       hero.goTo(idx >= 0 ? idx : hero.index, true)
-      markToc(cards[hero.index].ev)
+      markToc(hero.index)
       quiet = false
       document.title = 'jer.arw — photography'
     }
@@ -233,18 +231,21 @@ async function route(first = false) {
 addEventListener('hashchange', () => void route())
 
 // ---- boot: preload covers → choose sound → intro
-const coverTex = cards.map((c) => textureOf(c.photo))
+const coverTex = events.map((e) => textureOf(coverOf(e)))
 audio.setTrack(slugFromHash() && events.some((e) => e.slug === slugFromHash()) ? slugFromHash() : 'home')
 
 void runLoader([document.fonts.ready, ...coverTex], reduced, (sound) => audio.enable(sound)).then(async () => {
   const textures = await Promise.all(coverTex)
   hero = new Ring({
     canvas: $<HTMLCanvasElement>('#ring'),
-    items: cards.map(({ photo }, i) => ({ aspect: photo.w / photo.h, texture: textures[i] })),
+    items: events.map((e, i) => {
+      const c = coverOf(e)
+      return { aspect: c.w / c.h, texture: textures[i] }
+    }),
     reduced,
     onActive: setTitle,
     onSelect: (i, front) => {
-      if (front) location.hash = `#/${events[cards[i].ev].slug}`
+      if (front) location.hash = `#/${events[i].slug}`
     },
   })
   sizeFrame(hero.index)

@@ -14,7 +14,7 @@ npm run build    # → dist/
 
 - **Loader**: wordmark + counter, then "Enter with sound / Enter in silence" (the click unlocks audio).
 - **Home**: Three.js vertical wheel of event covers (after eugenetkv.com). Scroll down / drag up / ↓ = next event (the card below rises to the front). Corner brackets frame the front card. Click it to enter.
-  With only one event in `src/data.ts`, the wheel shows that event's best shots instead of repeating one cover.
+  With only one event in `src/data.ts`, home is that one cover photo, held still; click it to enter.
 - **Event** (`#/travel`): endless wall of equal portrait tiles with thin borders (after Cristina Gottardi's *Paparazza*).
   Drag, scroll or use the arrow keys to move; it wraps forever. Hovering a photo grows a frame round it that covers its
   8 neighbours, with a caption underneath. The page opens with one photo flicking through the best shots.
@@ -31,7 +31,7 @@ Originals go in `photos/` (git-ignored):
 photos/travel/cover.jpg             # home ring cover (optional; first "best" otherwise)
 photos/travel/best/01.jpg … 10.jpg  # highlights: the opening flick (and the centre frame if wall: 'centre')
 photos/travel/all/*.jpg             # the rest of the wall
-photos/travel/alt.json              # optional: {"01.jpg": "Fushimi Inari gates at dawn"}
+photos/travel/alt.json              # caption shown on hover and in the viewer: {"01.jpg": "Tokyo, Japan · 2025"}
 ```
 
 Then `npm run photos`. It writes resized WebP files to `public/photos/` and `src/photos.json`.

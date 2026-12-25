@@ -249,7 +249,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     const cap = document.createElement('p')
     cap.className = 'wm-cap'
     cap.style.cssText = `left:${o.left - mx}px;top:${o.top + o.height - my + 8}px;max-width:${Math.max(cw + px - 16, o.width)}px`
-    cap.innerHTML = `<span>${esc(e.title)} · ${esc(e.year)}</span><span>${esc(p.alt)}</span>`
+    cap.innerHTML = `<span>${esc(p.alt)}</span>`
     return cap
   }
 

@@ -45,7 +45,7 @@ const TAU = Math.PI * 2
 const wrap = (a: number) => a - TAU * Math.round(a / TAU)
 const H = 2.4 // card height (world units); width follows the photo's aspect
 const GAP = 0.42 // space between stacked cards
-const MIN_SLOTS = 10 // events repeat round the wheel so it always looks full
+const MIN_SLOTS = 10 // events repeat round the wheel so it always looks full (a single event stays one still card)
 const VIEW = 9.5
 const FOV = 32
 
@@ -91,10 +91,10 @@ export class Ring {
     this.o = o
     this.view = this.dist = o.view ?? VIEW
     const n = o.items.length
-    const reps = Math.max(1, Math.ceil(MIN_SLOTS / n))
+    const reps = n === 1 ? 1 : Math.ceil(MIN_SLOTS / n)
     for (let r = 0; r < reps; r++) for (let i = 0; i < n; i++) this.slots.push(i)
     const S = this.slots.length
-    this.radius = Math.max(2.8, (S * (H + GAP)) / TAU)
+    this.radius = Math.max(2.8, (Math.max(S, MIN_SLOTS) * (H + GAP)) / TAU)
     this.slots.forEach((_, s) => this.angles.push((s / S) * TAU))
 
     this.renderer = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
@@ -284,6 +284,7 @@ export class Ring {
     this.drag.moved += Math.abs(dx) + Math.abs(dy)
     // drag up (or left) → card below comes forward; the wheel follows the pointer 1:1
     const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx
+    if (this.slots.length === 1) return // nothing to turn to
     const k = 1 / (this.radius * this.ppu)
     this.rot += d * k
     this.vel = d * k
@@ -378,7 +379,7 @@ export class Ring {
     const prev = this.hovered
     this.hovered = this.drag.on && this.drag.moved > 8 ? -1 : this.pick()
     if (this.hovered !== prev && this.hovered >= 0) this.pulse[this.hovered] = 1
-    this.o.canvas.style.cursor = this.hovered >= 0 ? 'pointer' : 'grab'
+    this.o.canvas.style.cursor = this.hovered >= 0 ? 'pointer' : this.slots.length === 1 ? 'default' : 'grab'
 
     const spin = Math.min(speed * 0.5, 0.03)
     const move = Math.min(this.pointerSpeed * 0.12, 0.014)
