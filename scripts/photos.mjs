@@ -7,7 +7,7 @@
 //
 // Output: public/photos/<slug>/<group>/<name>-{640,1280}.webp for the wall and home page, plus
 // <name>-full.jpg for the photo viewer: the original image data, untouched, with camera metadata removed
-// (only re-encoded if it is over FULL_MAX px, rotated or not a JPEG). Only redoes changed files.
+// at full resolution (only re-encoded, at quality 100, if it is rotated or not a JPEG). Only redoes changed files.
 // Usage: npm run photos
 import sharp from 'sharp'
 import { existsSync } from 'node:fs'
@@ -19,7 +19,6 @@ const SRC = path.join(ROOT, 'photos')
 const PUB = path.join(ROOT, 'public')
 const OUT = path.join(PUB, 'photos')
 const SIZES = [640, 1280]
-const FULL_MAX = 2560
 const IMG = /\.(jpe?g|png|webp|tiff?|avif)$/i
 
 if (!existsSync(SRC)) {
@@ -61,15 +60,14 @@ async function one(file, outBase, alt) {
   }
   const full = `${outBase}-full.jpg`
   if (!existsSync(full) || (await stat(full)).mtimeMs <= srcTime) {
-    const asIs = meta.format === 'jpeg' && (meta.orientation ?? 1) === 1 && Math.max(w, h) <= FULL_MAX
+    const asIs = meta.format === 'jpeg' && (meta.orientation ?? 1) === 1
     await writeFile(
       full,
       asIs
         ? stripJpeg(await readFile(file))
         : await sharp(file)
             .rotate()
-            .resize({ width: FULL_MAX, height: FULL_MAX, fit: 'inside', withoutEnlargement: true })
-            .jpeg({ quality: 95, chromaSubsampling: '4:4:4' })
+            .jpeg({ quality: 100, chromaSubsampling: '4:4:4' })
             .toBuffer(),
     )
   }
