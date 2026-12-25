@@ -47,6 +47,8 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
   const hoverMode = (e.wall ?? 'hover') === 'hover'
   const best = bestOf(e)
   const all = [...best, ...allOf(e)]
+  const ordered = all.every((p) => p.n !== undefined)
+  if (ordered) all.sort((a, b) => a.n! - b.n!)
   const next = events[(events.indexOf(e) + 1) % events.length]
   const order = shuffle(
     all.map((_, i) => i),
@@ -103,6 +105,9 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     fw = Math.round(cw * 1.15)
     fh = Math.round(ch * 1.15)
 
+    const c0 = Math.max(0, cc - Math.round((innerWidth - cw) / 2 / px))
+    const r0 = Math.max(0, cr - Math.round((innerHeight - ch) / 2 / py))
+
     world.replaceChildren()
     copies = []
     grids = []
@@ -121,7 +126,12 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
       for (let r = 0; r < rows; r++) {
         for (let col = 0; col < cols; col++) {
           if (!hoverMode && Math.abs(col - cc) <= 1 && Math.abs(r - cr) <= 1) continue
-          const i = order[s++ % order.length]
+          let i = order[s++ % order.length]
+          if (ordered && hoverMode) {
+            // reads left to right, row by row, starting at the top-left photo on screen when the page opens
+            const at = (r - r0) * cols + ((col - c0 + cols) % cols)
+            i = ((at % all.length) + all.length) % all.length
+          }
           const p = all[i]
           const b = document.createElement('button')
           b.type = 'button'
@@ -535,7 +545,7 @@ export function mountEvent(e: EventData, root: HTMLElement, c: Ctx): EventView {
     if (ev.detail > 0 && drag.moved > 6) return // that was a drag, not a click
     const target = ev.target as HTMLElement
     const f = target.closest<HTMLElement>('.wf-btn')
-    if (f) return c.lightbox.open(all, featIdx, f.querySelector<HTMLImageElement>('.wf-img.on'))
+    if (f) return c.lightbox.open(all, all.indexOf(best[featIdx]), f.querySelector<HTMLImageElement>('.wf-img.on'))
     // mouse: the photo whose cell was clicked, even if the open frame is on top of it
     const t = (ev.detail > 0 ? tileAt(ev.clientX, ev.clientY) : null) ?? target.closest<HTMLElement>('.wt')
     if (t) c.lightbox.open(all, Number(t.dataset.i), t.querySelector('img'))

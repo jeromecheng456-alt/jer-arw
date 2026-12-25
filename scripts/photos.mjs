@@ -4,6 +4,7 @@
 //   photos/<slug>/best/*.jpg       → the event's rotating ring (8-12 recommended)
 //   photos/<slug>/all/*.jpg        → the bordered grid below
 //   photos/<slug>/alt.json         → optional {"file.jpg": "description for screen readers"}
+//   photos/<slug>/order.json       → optional ["file.jpg", ...]: order on the wall and in the viewer (shuffled without it)
 //
 // Output: public/photos/<slug>/<group>/<name>-{640,1280}.webp for the wall and home page, plus
 // <name>-full.jpg for the photo viewer: the original image data, untouched, with camera metadata removed
@@ -91,17 +92,27 @@ for (const slug of slugs) {
   try {
     alts = JSON.parse(await readFile(path.join(dir, 'alt.json'), 'utf8'))
   } catch {}
+  let order = []
+  if (existsSync(path.join(dir, 'order.json'))) order = JSON.parse(await readFile(path.join(dir, 'order.json'), 'utf8'))
+  const seen = new Set()
   const entry = { best: [], all: [] }
   const coverFile = (await images(dir)).find((f) => /^cover\./i.test(f))
   if (coverFile) entry.cover = await one(path.join(dir, coverFile), path.join(OUT, slug, 'cover'), alts[coverFile] ?? `${name}, cover photo`)
   for (const group of ['best', 'all']) {
     const files = await images(path.join(dir, group))
     for (const [i, f] of files.entries()) {
-      entry[group].push(await one(path.join(dir, group, f), path.join(OUT, slug, group, clean(f)), alts[f] ?? `${name}, photo ${i + 1}`))
+      const photo = await one(path.join(dir, group, f), path.join(OUT, slug, group, clean(f)), alts[f] ?? `${name}, photo ${i + 1}`)
+      if (order.length) {
+        if (!order.includes(f)) console.warn(`\n${slug}: ${f} is not in order.json, so it goes last`)
+        photo.n = order.includes(f) ? order.indexOf(f) : order.length
+        seen.add(f)
+      }
+      entry[group].push(photo)
       process.stdout.write(`\r${slug}/${group}: ${i + 1}/${files.length}   `)
     }
     if (files.length) process.stdout.write('\n')
   }
+  for (const f of order) if (!seen.has(f)) console.warn(`${slug}: order.json lists ${f}, which does not exist`)
   manifest[slug] = entry
 }
 await writeFile(path.join(ROOT, 'src', 'photos.json'), JSON.stringify(manifest, null, 2) + '\n')

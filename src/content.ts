@@ -14,6 +14,8 @@ export interface Photo {
   /** tiny blurred preview as a data URI */
   lqip?: string
   ph?: PH
+  /** position from order.json; without it the wall is shuffled */
+  n?: number
 }
 
 interface ManifestEvent {

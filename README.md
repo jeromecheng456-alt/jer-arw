@@ -34,6 +34,8 @@ photos/travel/all/*.jpg             # the rest of the wall
 photos/travel/alt.json              # caption shown on hover and in the viewer: {"01.jpg": "Tokyo, Japan · 2025"}
 ```
 
+Optional `photos/<event>/order.json`: a list of file names that sets the order on the wall and in the viewer. Without it the wall is shuffled.
+
 **Highest quality always:** use the original exports, never resized, screenshotted or re-saved copies. The viewer file must stay
 full resolution and uncompressed further.
 
